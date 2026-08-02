@@ -46,7 +46,11 @@ void FicParser::call(const std::vector<uint8_t> &data) {
         if(FIB_CRC_CHECK(fib.data())) {
             m_fibDataQueue.push(fib);
         } else {
-            std::cout << M_LOG_TAG << " FIB crc corrupted: " << std::hex << data[0] << " : " << data[1] << std::dec << std::endl;
+            std::cout << M_LOG_TAG << " FIB crc corrupted: ";
+            if (data.size() >= 2)
+                std::cout << std::hex << data[0] << " : " << data[1] << std::dec << std::endl;
+            else
+                std::cout << std::endl;
         }
 
         ficIter += 32;

@@ -173,6 +173,8 @@ void crc24q_sign(unsigned char *data, int len)
 
 bool crc24q_check(const unsigned char *data, int len)
 {
+    if (len < 3)
+        return false;
     unsigned crc = crc24q_hash(data, len - 3);
 
     return (((data[len - 3] == HI(crc)) &&
