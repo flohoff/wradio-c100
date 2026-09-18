@@ -179,7 +179,8 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 
 #ifdef DEBUG_PKTDEDUPE
 		std::cout << "packetDeduplicate: Packet " << pkt->seq()
-			<< " forward - unplugged"
+			<< " forward - unplugged" << std::endl
+			<< *pkt
 			<< std::endl;
 #endif
 
@@ -302,7 +303,7 @@ void DabServiceComponentMscPacketData::packetSynchronize(const std::vector<uint8
 		 *
 		 */
 		if (m_crcfail > 100) {
-			std::cout << "CRC failed x consecutive packets - may be out of sync - scanning buffer for correct packet" << std::endl;
+			std::cout << "CRC failed " << m_crcfail << " consecutive packets - may be out of sync - scanning buffer for correct packet" << std::endl;
 			m_unsyncDataBuffer.erase(m_unsyncDataBuffer.begin(), m_unsyncDataBuffer.begin()+1);
 			continue;
 		}
