@@ -19,6 +19,7 @@
  */
 
 #include "ficparser.h"
+#include "hexdump.hpp"
 
 constexpr uint16_t FicParser::CRC_CCITT_TABLE[];
 
@@ -41,8 +42,18 @@ FicParser::~FicParser() {
 
 void FicParser::call(const std::vector<uint8_t> &data) {
     auto ficIter = data.begin();
+#if 0
+            std::cout << "FicParser:call: Buffer dump " << std::endl
+                << Hexdump(data.data(), data.size())
+                << std::endl;
+#endif
     while (ficIter < data.end()) {
         std::vector<uint8_t> fib(ficIter, ficIter+32);
+#if 0
+            std::cout << "FicParser:call: ficIter " << std::endl
+                << Hexdump(fib.data(), fib.size())
+                << std::endl;
+#endif
         if(FIB_CRC_CHECK(fib.data())) {
             m_fibDataQueue.push(fib);
         } else {
