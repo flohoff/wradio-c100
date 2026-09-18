@@ -78,7 +78,7 @@ bool DabDataFec::packetsProcessFec(void ) {
 	}
 
 	if (pktbytes != FEC_DATA_SIZE) {
-		std::cout << "packetsProcessFec: Unable to run FEC - did not receive all packets" << std::endl;
+		std::cout << "DabDataFec: Unable to run FEC - did not receive all packets" << std::endl;
 		/*
 		 * Our guarantee is that all packets arrive twice in the post FEC pipeline.
 		 * Once in original form, and once handled by FEC:
@@ -103,9 +103,10 @@ bool DabDataFec::packetsProcessFec(void ) {
 		int corr_pos[10];
 		int corr_count=decode_rs_char(rs_handle, rstable[r], corr_pos, 0);
 
-#ifdef DEBUG_FEC
-		std::cout << "packetsProcessFec: Row " << r << " " << corr_count << " errors in FEC" << std::endl;
-#endif
+		if (corr_count < 0)
+			std::cout << "packetsProcessFec: Uncorrectable errors in row " << r << " " << corr_count << " errors in FEC" << std::endl;
+		if (corr_count > 0)
+			std::cout << "packetsProcessFec: Correctable errors in row " << r << " " << corr_count << " errors in FEC" << std::endl;
 
 		/*
 		 * We need to copy back to packet buffers in case of corrected bytes
@@ -137,7 +138,7 @@ bool DabDataFec::packetsProcessFec(void ) {
 							std::cout << "DabDataFec: Packet " << pkt->seq() 
 								<< " correcting byte " << j
 								<< std::endl;
-
+#ifdef DEBUG_FEC
 							std::cout << "Before FEC correction" << std::endl
 								<< *pkt
 								<< std::endl;
