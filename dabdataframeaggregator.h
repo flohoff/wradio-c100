@@ -59,8 +59,13 @@ class DabDataFrameAggregator {
 		bool aggregate(void ) {
 			uint8_t		cont=pkts[0]->continuity();
 
-			if (!pkts[0]->frame_first()) {
+			if (!pkts[0]->frame_first() && !pkts[0]->frame_oneandonly()) {
 				std::cerr << "First packet in aggregator not marked as first" << std::endl;
+				int i=0;
+				for (auto &pkt : pkts) {
+					std::cout << "Packet " << i++ << std::endl << *pkt << std::endl;
+				}
+
 				return false;
 			}
 
@@ -68,13 +73,22 @@ class DabDataFrameAggregator {
 
 			dataframe=std::make_shared<DabDataFrame>(DabDataFrame());
 
-			for (auto pkt : pkts) {
+			for (auto &pkt : pkts) {
 				// FIXME We want to check CRC and frame continuity and drop frame
 				dataframe->append(pkt);
 			}
 
 #ifdef DEBUG_FRAMEAGGREGATOR
-			std::cout << *dataframe << std::endl;
+			if (dataframe->dg_has_crc() && !dataframe->dg_crc_correct()) {
+				int	i=0;
+				for (auto &pkt : pkts) {
+					std::cout << "dataFrameAggregator: packet " << i++ << std::endl
+						<< *pkt
+						<< std::endl;
+				}
+
+				std::cout << *dataframe << std::endl;
+			}
 #endif
 
 			return true;
