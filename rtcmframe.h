@@ -25,7 +25,11 @@ class RtcmFrame {
 	}
 
 	bool preamble(void ) const {
-		return (buffer[0] == RTCM_PREAMBLE);
+        if (buffer.size() > 0) {
+            return (buffer[0] == RTCM_PREAMBLE);
+        } else {
+            return false;
+        }
 	}
 
 	void clear(void ) {
@@ -40,7 +44,11 @@ class RtcmFrame {
 #define RTCM_HDR_BYTES	3
 
 	size_t length(void ) const {
-		return ((buffer[1]&0x3)<<8)|(buffer[2])+RTCM_HDR_BYTES+RTCM_CRC_BYTES;
+        if (buffer.size() > 2) {
+            return ((buffer[1]&0x3)<<8)|(buffer[2])+RTCM_HDR_BYTES+RTCM_CRC_BYTES;
+        } else {
+            return 0;
+        }
 	}
 
 	std::size_t size(void ) {
