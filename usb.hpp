@@ -3,15 +3,16 @@
 
 #include <vector>
 #include <cstdint>
+#include <cstdio>
 #include <iostream>
+#include <memory>
+#include <stdexcept>
+#include <string>
 
 #include "libusb-1.0/libusb.h"
 #include "hexdump.hpp"
 
 class USB {
-	private:
-		struct libusb_device	**devices;
-		int			numdevices;
 	public:
 
 	class Device;
@@ -19,19 +20,23 @@ class USB {
 	USB() {
 		libusb_init(NULL);
 		//libusb_set_debug(NULL, 255);
-
-		numdevices=libusb_get_device_list(NULL, &devices);
-	}
-
-	~USB() {
-		libusb_free_device_list(devices, 1);
 	}
 
 	std::shared_ptr<USB::Device> device_by_vendprod(uint16_t vendor, uint16_t product) {
-		for (int i=0;i<numdevices;i++) {
+		libusb_device **list;
+		ssize_t num=libusb_get_device_list(NULL, &list);
+		if (num < 0)
+			throw std::runtime_error(std::string("Unable to list usb devices: ")
+					+ libusb_strerror((libusb_error)num));
+
+		/* Frees the list on return or throw */
+		auto free_list=[](libusb_device **l) { libusb_free_device_list(l, 1); };
+		std::unique_ptr<libusb_device *, decltype(free_list)> devices(list, free_list);
+
+		for (ssize_t i=0;i<num;i++) {
 			struct libusb_device_descriptor desc;
 
-			libusb_device *dev = devices[i];
+			libusb_device *dev = list[i];
 			libusb_get_device_descriptor(dev, &desc);
 
 			if (desc.idVendor == vendor
@@ -53,8 +58,19 @@ class USB::Device {
 	Device(struct libusb_device *dev) {
 		int r=libusb_open(dev, &handle);
 
-		if (r)
-			throw;
+		if (r) {
+			char node[32];
+			snprintf(node, sizeof(node), "/dev/bus/usb/%03u/%03u",
+					libusb_get_bus_number(dev),
+					libusb_get_device_address(dev));
+
+			std::string msg=std::string("Unable to open ") + node
+				+ ": " + libusb_strerror((libusb_error)r);
+			if (r == LIBUSB_ERROR_ACCESS)
+				msg+=" - need write access, check udev rules";
+
+			throw std::runtime_error(msg);
+		}
 	}
 
 	~Device() {

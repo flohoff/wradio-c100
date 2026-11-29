@@ -59,11 +59,23 @@ int main(int argc, char *argv[]) {
   USB usb;
   std::shared_ptr<USB::Device> usbdev;
 
-  usbdev = usb.device_by_vendprod(0x16c0, 0x05dc);
+  bool retry = false;
+  while (usbdev == nullptr) {
+    try {
+      usbdev = usb.device_by_vendprod(0x16c0, 0x05dc);
 
-  if (usbdev == nullptr) {
-    std::cerr << "Unable to find usb device" << std::endl;
-    exit(-1);
+      // Keep waiting if it vanishes while retrying, e.g. replug
+      if (usbdev == nullptr && !retry) {
+        std::cerr << "Unable to find usb device" << std::endl;
+        exit(-1);
+      }
+    } catch (const std::runtime_error &e) {
+      std::cerr << e.what() << " - retrying" << std::endl;
+      retry = true;
+    }
+
+    if (usbdev == nullptr)
+      std::this_thread::sleep_for(std::chrono::seconds(5));
   }
 
   RaonTunerInput tuner(usbdev);
