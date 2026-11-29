@@ -24,9 +24,9 @@ extern "C" {
 
 #include "base64.h"
 #include "concurrent_queue.h"
-#include "rtcmframe.h"
+#include "rtcmsink.h"
 
-class ntripServer {
+class ntripServer : public RtcmSink {
 	private:
 		std::string m_host;
 		std::string m_port;
@@ -70,7 +70,7 @@ class ntripServer {
 			m_connected=false;
 		}
 
-		void pushRtcm(std::shared_ptr<RtcmFrame> frame) {
+		void pushRtcm(std::shared_ptr<RtcmFrame> frame) override {
 			/* Dont queue if not connected */
 			if (!m_connected)
 				return;

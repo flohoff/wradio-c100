@@ -4,6 +4,7 @@
 #include "jdabservice.h"
 #include "ntripserver.h"
 #include "rtcmframe.h"
+#include "unixsocketsink.h"
 #include "dabservicecomponentmscpacketdata.h"
 
 class JDabPPPRTKService : public JDabService {
@@ -16,12 +17,12 @@ class JDabPPPRTKService : public JDabService {
 	JDabPPPRTKService(uint32_t freq, uint8_t ecc, uint16_t eid, uint32_t serviceid);
 	virtual void setLinkDabService(std::shared_ptr<DabService> linkedDabSrv);
 	void enableNtripServer(std::string, std::string, std::string, std::string, std::string);
+	void enableUnixSocket(const std::string &path);
 
 	private:
 	void dataFrameInput(std::shared_ptr<DabDataFrame> frame);
 
-	bool						m_ntripServerEnabled{false};
-	std::unique_ptr<ntripServer>			m_ntripServer;
+	std::unique_ptr<RtcmSink>			m_sink;
 };
 
 #endif

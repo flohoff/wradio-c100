@@ -15,6 +15,9 @@ on the RTCM frames to an NTRIP Caster on localhost.
 NTRIP settings can be set by command line, the rest is hardcoded.
 
     ./wradio [-s address] [-p port] [-m mount]
+    ./wradio -u /path/to/socket
+
+`-u` sends raw RTCM frames to a listening unix stream socket instead of NTRIP.
 
 Fixed settings and NTRIP defaults:
 

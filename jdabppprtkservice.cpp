@@ -40,8 +40,8 @@ void JDabPPPRTKService::dataFrameInput(std::shared_ptr<DabDataFrame> frame) {
 
 		}
 
-		if (m_ntripServerEnabled)
-			m_ntripServer->pushRtcm(sub);
+		if (m_sink)
+			m_sink->pushRtcm(sub);
 	}
 }
 
@@ -62,8 +62,11 @@ void JDabPPPRTKService::setLinkDabService(std::shared_ptr<DabService> linkedDabS
 }
 
 void JDabPPPRTKService::enableNtripServer(std::string host, std::string port, std::string user, std::string passowrd, std::string mount) {
-	m_ntripServer=std::unique_ptr<ntripServer>(new ntripServer(host, port, user, passowrd, mount));
-	m_ntripServerEnabled=true;
+	m_sink=std::unique_ptr<RtcmSink>(new ntripServer(host, port, user, passowrd, mount));
+}
+
+void JDabPPPRTKService::enableUnixSocket(const std::string &path) {
+	m_sink=std::unique_ptr<RtcmSink>(new UnixSocketSink(path));
 }
 
 JDabPPPRTKService::JDabPPPRTKService(uint32_t freq, uint8_t ecc, uint16_t eid, uint32_t serviceid) :

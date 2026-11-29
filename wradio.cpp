@@ -5,6 +5,7 @@
 #include <memory>
 #include <string.h>
 #include <string>
+#include <sys/un.h>
 #include <thread>
 #include <vector>
 
@@ -17,6 +18,7 @@ static void usage(std::ostream &os, const char *name) {
      << "  -s, --server <address>  NTRIP server address (default 127.0.0.1)\n"
      << "  -p, --port <port>       NTRIP server port (default 2101)\n"
      << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
+     << "  -u, --unix <path>       Send to unix socket instead of NTRIP\n"
      << "  -h, --help              Show this help\n";
 }
 
@@ -25,22 +27,37 @@ int main(int argc, char *argv[]) {
   std::string port{"2101"};
   std::string mount{"ZZ-DAB-SSRZ"};
 
+  std::string unixPath;
+  bool ntripOption = false;
+
   const struct option options[] = {{"server", required_argument, nullptr, 's'},
                                    {"port", required_argument, nullptr, 'p'},
                                    {"mount", required_argument, nullptr, 'm'},
+                                   {"unix", required_argument, nullptr, 'u'},
                                    {"help", no_argument, nullptr, 'h'},
                                    {nullptr, 0, nullptr, 0}};
   int opt;
-  while ((opt = getopt_long(argc, argv, "s:p:m:h", options, nullptr)) != -1) {
+  while ((opt = getopt_long(argc, argv, "s:p:m:u:h", options, nullptr)) != -1) {
     switch (opt) {
     case 's':
       server = optarg;
+      ntripOption = true;
       break;
     case 'p':
       port = optarg;
+      ntripOption = true;
       break;
     case 'm':
       mount = optarg;
+      ntripOption = true;
+      break;
+    case 'u':
+      unixPath = optarg;
+      if (unixPath.empty() ||
+          unixPath.size() >= sizeof(sockaddr_un::sun_path)) {
+        std::cerr << "Invalid unix socket path" << std::endl;
+        return EXIT_FAILURE;
+      }
       break;
     case 'h':
       usage(std::cout, argv[0]);
@@ -49,6 +66,11 @@ int main(int argc, char *argv[]) {
       usage(std::cerr, argv[0]);
       return EXIT_FAILURE;
     }
+  }
+
+  if (!unixPath.empty() && ntripOption) {
+    std::cerr << "--unix can't be combined with NTRIP options" << std::endl;
+    return EXIT_FAILURE;
   }
 
   if (optind < argc) {
@@ -91,7 +113,10 @@ int main(int argc, char *argv[]) {
   std::shared_ptr<JDabPPPRTKService> jdab;
   jdab =
       std::make_shared<JDabPPPRTKService>(178352000, 0xFF, 0x10bc, 0xe0d210bc);
-  jdab->enableNtripServer(server, port, "flo", "flo", mount);
+  if (unixPath.empty())
+    jdab->enableNtripServer(server, port, "flo", "flo", mount);
+  else
+    jdab->enableUnixSocket(unixPath);
 
   tuner.startService(jdab);
 
