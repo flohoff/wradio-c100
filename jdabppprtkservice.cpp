@@ -62,7 +62,7 @@ void JDabPPPRTKService::setLinkDabService(std::shared_ptr<DabService> linkedDabS
 }
 
 void JDabPPPRTKService::enableNtripServer(std::string host, std::string port, std::string user, std::string passowrd, std::string mount) {
-	m_ntripServer=std::unique_ptr<ntripServer>(new ntripServer("127.0.0.1", "2101", "flo", "flo", "ZZ-DAB-SSRZ"));
+	m_ntripServer=std::unique_ptr<ntripServer>(new ntripServer(host, port, user, passowrd, mount));
 	m_ntripServerEnabled=true;
 }
 

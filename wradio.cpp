@@ -1,45 +1,90 @@
-
-#include <vector>
-#include <memory>
-#include <iostream>
-#include <string.h>
 #include <chrono>
+#include <cstdlib>
+#include <getopt.h>
+#include <iostream>
+#include <memory>
+#include <string.h>
+#include <string>
 #include <thread>
+#include <vector>
 
-
-#include "usb.hpp"
-#include "raontunerinput.h"
 #include "jdabppprtkservice.h"
+#include "raontunerinput.h"
+#include "usb.hpp"
 
-int main(void ) {
-	USB	usb;
-	std::shared_ptr<USB::Device>	usbdev;
+static void usage(std::ostream &os, const char *name) {
+  os << "Usage: " << name << " [options]\n"
+     << "  -s, --server <address>  NTRIP server address (default 127.0.0.1)\n"
+     << "  -p, --port <port>       NTRIP server port (default 2101)\n"
+     << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
+     << "  -h, --help              Show this help\n";
+}
 
-	usbdev=usb.device_by_vendprod(0x16c0, 0x05dc);
+int main(int argc, char *argv[]) {
+  std::string server{"127.0.0.1"};
+  std::string port{"2101"};
+  std::string mount{"ZZ-DAB-SSRZ"};
 
-	if (usbdev == nullptr) {
-		std::cerr << "Unable to find usb device" << std::endl;
-		exit(-1);
-	}
+  const struct option options[] = {{"server", required_argument, nullptr, 's'},
+                                   {"port", required_argument, nullptr, 'p'},
+                                   {"mount", required_argument, nullptr, 'm'},
+                                   {"help", no_argument, nullptr, 'h'},
+                                   {nullptr, 0, nullptr, 0}};
+  int opt;
+  while ((opt = getopt_long(argc, argv, "s:p:m:h", options, nullptr)) != -1) {
+    switch (opt) {
+    case 's':
+      server = optarg;
+      break;
+    case 'p':
+      port = optarg;
+      break;
+    case 'm':
+      mount = optarg;
+      break;
+    case 'h':
+      usage(std::cout, argv[0]);
+      return 0;
+    default:
+      usage(std::cerr, argv[0]);
+      return EXIT_FAILURE;
+    }
+  }
 
-	RaonTunerInput	tuner(usbdev);
-	while(!tuner.isInitialized()) {
-		tuner.initialize();
-		std::this_thread::sleep_for(std::chrono::milliseconds(500));
-	}
+  if (optind < argc) {
+    usage(std::cerr, argv[0]);
+    return EXIT_FAILURE;
+  }
 
-	// Adv PPP RTK
-	// Bundexmux Kanal 5C
-	// Ensemble ID 0x10bc
-	// Service ID 0xe0d210bc
-	std::shared_ptr<JDabPPPRTKService>	jdab;
-	jdab=std::make_shared<JDabPPPRTKService>(178352000, 0xFF, 0x10bc, 0xe0d210bc);
-	jdab->enableNtripServer("127.0.0.1", "2101", "flo", "flo", "ZZ-DAB-SSRZ");
+  USB usb;
+  std::shared_ptr<USB::Device> usbdev;
 
-	tuner.startService(jdab);
+  usbdev = usb.device_by_vendprod(0x16c0, 0x05dc);
 
-	//tuner.startServiceScan();
+  if (usbdev == nullptr) {
+    std::cerr << "Unable to find usb device" << std::endl;
+    exit(-1);
+  }
 
-	while(42)
-		std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+  RaonTunerInput tuner(usbdev);
+  while (!tuner.isInitialized()) {
+    tuner.initialize();
+    std::this_thread::sleep_for(std::chrono::milliseconds(500));
+  }
+
+  // Adv PPP RTK
+  // Bundexmux Kanal 5C
+  // Ensemble ID 0x10bc
+  // Service ID 0xe0d210bc
+  std::shared_ptr<JDabPPPRTKService> jdab;
+  jdab =
+      std::make_shared<JDabPPPRTKService>(178352000, 0xFF, 0x10bc, 0xe0d210bc);
+  jdab->enableNtripServer(server, port, "flo", "flo", mount);
+
+  tuner.startService(jdab);
+
+  // tuner.startServiceScan();
+
+  while (42)
+    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
 }

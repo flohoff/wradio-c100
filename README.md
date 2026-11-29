@@ -12,7 +12,11 @@ only Subchannel 32.
 It will apply FEC (Forward Error Correction) on packets received, and pass
 on the RTCM frames to an NTRIP Caster on localhost. 
 
-Currently everything is hardcoded.
+NTRIP settings can be set by command line, the rest is hardcoded.
+
+    ./wradio [-s address] [-p port] [-m mount]
+
+Fixed settings and NTRIP defaults:
 
     * Channel 5c (178.352MHz)
     * Ensemble 0x10bc
@@ -49,7 +53,7 @@ TODO
 * Rare segfault in FEC code overwriting the Stack
 * Reconnect NTRIP Caster
 * Correctly parse NTRIP responses, support Authentication etc
-* Configurable settings by command line
+* More settings configurable by command line
 * Support for Audio Playback? Link libmpg123 or the like
 * Support finding the service ID by name from command line
 
