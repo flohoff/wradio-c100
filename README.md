@@ -55,6 +55,56 @@ initialisation sequences which let me to find the OMRI-USB codebase.
 I simply removed all JAVA JNI callback stuff and glued my own simple USB::Device
 class into the Receiver Code.
 
+YHX SC2 V1.0
+------------
+
+Dual WRadio C100 receiver (PCB marking). **Not yet supported.**
+
+* USB ID `16c0:05dc`, same as the single receiver
+* A controller handles the chips, no register access
+* Requests to endpoint `0x02`, replies from `0x82`, starting with opcode + `0x80`
+* Values are little endian, meanings are reverse engineered
+
+| Request | Meaning |
+|---|---|
+| `00 00 00 00` | ID, replies `DAB` |
+| `01 00 00 00` | version? |
+| `10 00 00 01`, `59 00 00 00` | init/reset |
+| `48 00 <kHz:4>` | tune |
+| `49 00 <kHz:4> <kbit/s:2> <subch> 01` | select subchannel |
+| `43 00 00 01` | start streaming |
+| `43 00 00 00` | stop streaming |
+| `46 00 00 <seq>` | status |
+| `44 00 80 01` | read 384 bytes FIC |
+| `40 00 <len:2>` | read subchannel data |
+
+Status reply bytes: 2-3 subchannel bytes waiting, 4-5 FIC bytes waiting,
+8-9 error rate? (2000 without lock).
+
+* Second receiver: unknown how to use, the second request byte seems ignored
+
+### Resets
+
+* While streaming, a USB reset follows about 1.4s after the last request
+* Looks like a watchdog on requests, not a data overrun
+* Send stop `43 00 00 00` before exit, also on signals and errors
+* `59` and retuning `48` do not stop streaming
+* No reset seen after init, tune only or stop
+* A tune right after an unstopped run stalled the endpoint, wait for the reset
+* After stop, status may still report subchannel data, discard it
+
+### Read timing
+
+| Observed | Result |
+|---|---|
+| Status polls only for 12s, no reads | no reset |
+| 1s pause while streaming | no reset, FIC lost |
+
+* Never leave 1.4s without a request
+* FIC arrives as 384 bytes every 96ms, read it when status reports it
+* Vendor app polls status every few ms
+* Buffer sizes and the longest safe read delay are not measured
+
 You will need
 
     apt-get install libusb-1.0.0-dev cmake build-essentials
