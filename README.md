@@ -30,7 +30,7 @@ YHX SC2) with their number of radios, `openRadio()` returns the tuner:
 Destroy the tuner before exit to stop the receiver.
 Frequencies are passed in Hz, despite parameter names.
 
-If you run `wradio-sapos` it will initialize the first supported receiver,
+If you run `wradio-sapos` it will initialize a supported receiver,
 tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
@@ -41,6 +41,10 @@ Outputs are off by default and set by command line, the rest is hardcoded.
 
     ./wradio-sapos --ntrip [-s address] [-p port] [-m mount]
     ./wradio-sapos -u /path/to/socket
+    ./wradio-sapos -d 1 -u /path/to/socket
+
+`-d` selects the receiver by number (default 0) or USB `bus/address`, as
+logged on start.
 
 `-u` sends raw RTCM frames to a listening unix stream socket instead of NTRIP.
 
@@ -71,13 +75,14 @@ YHX SC2 V1.0
 Dual WRadio C100 receiver (PCB marking). Supported with **one radio** only.
 
 * USB ID `16c0:05dc`, same as the single receiver
-* A controller handles the chips, no register access
+* A controller handles the chips, the single receiver speaks this protocol too
 * Requests to endpoint `0x02`, replies from `0x82`, starting with opcode + `0x80`
 * Values are little endian, meanings are reverse engineered
 
 | Request | Meaning |
 |---|---|
 | `00 00 00 00` | ID, replies `DAB` |
+| `02 00 00 00` | variant, `C2D` (single: `C2W`) |
 | `01 00 00 00` | version? |
 | `10 00 00 01`, `59 00 00 00` | init/reset |
 | `48 00 <kHz:4>` | tune |
@@ -87,11 +92,17 @@ Dual WRadio C100 receiver (PCB marking). Supported with **one radio** only.
 | `46 00 00 <seq>` | status |
 | `44 00 80 01` | read 384 bytes FIC |
 | `40 00 <len:2>` | read subchannel data |
+| `50 00 <kHz:4> <kbit/s:2> <subch> 00` | second subchannel, same frequency |
+| `45 00 <len:2>` | read second subchannel |
+| `21 00 00 02 <reg> <val>` | register write, acknowledged with `a1` |
+| `22 00 01 00 <reg>` | register read, always 0 on the SC2 |
+| `20 00 00 <0/1>` | SPI chip select, replies `a0`, tune, status and reads ignore it |
 
 Status reply bytes: 2-3 subchannel bytes waiting, 4-5 FIC bytes waiting,
-8-9 error rate? (2000 without lock).
+6-7 second subchannel bytes waiting, 8-9 error rate? (2000 without lock).
 
-* Second receiver: unknown how to use, the second request byte seems ignored
+* Second receiver: unknown how to use, data only comes from one antenna,
+  status bytes 12-13 react to the other (no diversity)
 
 ### Resets
 
@@ -99,6 +110,8 @@ Status reply bytes: 2-3 subchannel bytes waiting, 4-5 FIC bytes waiting,
 * Looks like a watchdog on requests, not a data overrun
 * Send stop `43 00 00 00` before exit, also on signals and errors
 * `59` and retuning `48` do not stop streaming
+* Sometimes no FIC arrives after a tune, seen after an earlier run, a USB
+  reset cleared it
 * No reset seen after init, tune only or stop
 * A tune right after an unstopped run stalled the endpoint, wait for the reset
 * After stop, status may still report subchannel data, discard it

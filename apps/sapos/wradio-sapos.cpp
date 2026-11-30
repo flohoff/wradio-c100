@@ -38,22 +38,28 @@ static void catchSignals() {
   sigaction(SIGTERM, &action, nullptr);
 }
 
-// Opens the first receiver, nullptr if there is none or on termination
-static std::unique_ptr<DabUsbTunerInput> openTuner() {
+// Opens the receiver given by number or location, nullptr if there is none
+// or on termination
+static std::unique_ptr<DabUsbTunerInput> openTuner(const std::string &device) {
   bool retry = false;
   while (!terminate) {
     try {
       const auto receivers = wradio::findReceivers();
-      for (const auto &receiver : receivers)
-        WLOG_INFO("app", "Found " << receiver.name() << " at "
+      const wradio::Receiver *selected = nullptr;
+      for (size_t i = 0; i < receivers.size(); i++) {
+        const auto &receiver = receivers[i];
+        WLOG_INFO("app", "Found " << i << ": " << receiver.name() << " at "
                                   << receiver.location()
                                   << ", radios: " << receiver.radioCount());
-      if (!receivers.empty())
-        return receivers.front().openRadio();
+        if (device == std::to_string(i) || device == receiver.location())
+          selected = &receiver;
+      }
+      if (selected)
+        return selected->openRadio();
 
       // Keep waiting if it vanishes while retrying, e.g. replug
       if (!retry) {
-        WLOG_ERROR("app", "Unable to find a supported receiver");
+        WLOG_ERROR("app", "Unable to find receiver " << device);
         return nullptr;
       }
     } catch (const std::runtime_error &e) {
@@ -74,6 +80,7 @@ static void usage(std::ostream &os, const char *name) {
      << "  -p, --port <port>       NTRIP server port (default 2101)\n"
      << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
      << "  -u, --unix <path>       Send to unix socket instead of NTRIP\n"
+     << "  -d, --device <id>       Receiver number or bus/address\n"
      << "  -q, --quiet             Log warnings and errors only\n"
      << "  -v, --verbose           Log debug messages\n"
      << "  -t, --trace <component> Log everything of a component, repeatable\n"
@@ -89,6 +96,7 @@ int main(int argc, char *argv[]) {
   std::string port{"2101"};
   std::string mount{"ZZ-DAB-SSRZ"};
 
+  std::string device{"0"};
   std::string unixPath;
   bool ntrip = false;
   bool ntripOption = false;
@@ -99,6 +107,7 @@ int main(int argc, char *argv[]) {
                                    {"server", required_argument, nullptr, 's'},
                                    {"port", required_argument, nullptr, 'p'},
                                    {"mount", required_argument, nullptr, 'm'},
+                                   {"device", required_argument, nullptr, 'd'},
                                    {"unix", required_argument, nullptr, 'u'},
                                    {"quiet", no_argument, nullptr, 'q'},
                                    {"verbose", no_argument, nullptr, 'v'},
@@ -106,8 +115,8 @@ int main(int argc, char *argv[]) {
                                    {"help", no_argument, nullptr, 'h'},
                                    {nullptr, 0, nullptr, 0}};
   int opt;
-  while ((opt = getopt_long(argc, argv, "ns:p:m:u:qvt:h", options, nullptr)) !=
-         -1) {
+  while ((opt = getopt_long(argc, argv, "ns:p:m:d:u:qvt:h", options,
+                            nullptr)) != -1) {
     switch (opt) {
     case 'n':
       ntrip = true;
@@ -123,6 +132,9 @@ int main(int argc, char *argv[]) {
     case 'm':
       mount = optarg;
       ntripOption = true;
+      break;
+    case 'd':
+      device = optarg;
       break;
     case 'u':
       unixPath = optarg;
@@ -172,7 +184,7 @@ int main(int argc, char *argv[]) {
   wradio::setLogger(std::make_shared<StderrLogger>(logLevel, traceComponents));
 
   catchSignals();
-  auto tuner = openTuner();
+  auto tuner = openTuner(device);
   if (!tuner)
     return terminate ? 0 : EXIT_FAILURE;
 
