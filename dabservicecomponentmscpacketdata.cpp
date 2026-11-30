@@ -127,6 +127,17 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 		return;
 	}
 
+	/* Continuity counters are per address - ignore other addresses */
+	if (pkt->address() != m_packetAddress) {
+		/* Could be ours with a broken header - wait for FEC */
+		if (!pkt->fec_handled() && !pkt->crc_correct())
+			plugged=true;
+#ifdef DEBUG_PKTDEDUPE
+		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq() << " not address " << std::endl;
+#endif
+		return;
+	}
+
 	/* Initialization - we drop the first packet and store its sequence and continuity */
 	if (seq_last == 0) {
 		continuity_last=pkt->continuity();
@@ -137,19 +148,6 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 #endif
 
 		return;
-	}
-
-	/*
-	 * Only packets this Service Component is initialized for - continuity counter
-	 * is per address so we need to drop others here.
-	 *
-	 * FIXME - Packet address may be broken and fixed by FEC
-	 */
-	if (pkt->address() != m_packetAddress) {
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq() << " not adddress " << std::endl;
-		return;
-#endif
 	}
 
 	/* No further repair after FEC - drop packets which are still broken */

@@ -5,37 +5,16 @@
 #include <vector>
 
 #include "dabdataframeaggregator.h"
+#include "testutil.h"
 
 namespace {
 
-using Bytes = std::vector<uint8_t>;
 using Packets = std::vector<std::shared_ptr<DabDataPkt>>;
-
-int failures = 0;
-
-#define CHECK(cond)                                                            \
-  do {                                                                         \
-    if (!(cond)) {                                                             \
-      std::cerr << __FILE__ << ":" << __LINE__ << ": failed: " #cond "\n";     \
-      failures++;                                                              \
-    }                                                                          \
-  } while (0)
 
 constexpr uint8_t DG_CRC = 0x40;
 constexpr uint8_t DG_EXT = 0x80;
 constexpr size_t PKT_SIZE = 24;
 constexpr size_t PKT_PAYLOAD = 19;
-
-// Bitwise CRC CCITT, independent of the table based code under test
-uint16_t crc16(const Bytes &d) {
-  uint16_t c = 0xffff;
-  for (uint8_t b : d) {
-    c ^= b << 8;
-    for (int k = 0; k < 8; k++)
-      c = c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1;
-  }
-  return ~c;
-}
 
 Bytes payload(size_t len) {
   Bytes p(len);
@@ -51,9 +30,7 @@ Bytes dataGroup(const Bytes &data, uint8_t flags = DG_CRC) {
     g.insert(g.end(), {0x12, 0x34});
   g.insert(g.end(), data.begin(), data.end());
   if (flags & DG_CRC) {
-    uint16_t c = crc16(g);
-    g.push_back(c >> 8);
-    g.push_back(c & 0xff);
+    appendCrc(g);
   }
   return g;
 }
@@ -242,10 +219,5 @@ int main() {
   testOneAndOnlyInterrupts();
   testBackToBack();
 
-  if (failures) {
-    std::cerr << failures << " checks failed" << std::endl;
-    return 1;
-  }
-  std::cout << "All tests passed" << std::endl;
-  return 0;
+  return testResult();
 }
