@@ -86,7 +86,6 @@ private:
     DabDataFec	fec;
 
 private:
-    std::string m_logTag = "[DabServiceComponentMscPacketData]";
 
     uint16_t m_serviceComponentId{0xFFFF};
     uint8_t m_dscty{0xFF};

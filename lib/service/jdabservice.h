@@ -57,7 +57,6 @@ public:
     uint16_t m_subchanHandle{0xFFFF};
 
 protected:
-    const std::string m_logTag{"[JDabService] "};
 
     std::shared_ptr<DabService> m_linkedDabService{nullptr};
     uint32_t m_serviceId{0xFFFFFFFF};

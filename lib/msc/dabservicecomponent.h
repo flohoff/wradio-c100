@@ -111,7 +111,6 @@ protected:
     uint8_t m_uepTableIdx{0xFF};
 
 private:
-    std::string m_logTag = "[DabServiceComponent]";
 };
 
 #endif // DABSERVICECOMPONENT_H

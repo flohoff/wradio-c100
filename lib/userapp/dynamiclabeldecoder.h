@@ -110,7 +110,6 @@ public:
     const static std::string DL_PLUS_CONTENT_TYPE_STRING[];
 
 private:
-    std::string m_logTag{"[DynamiclabelDecoder]"};
 
     std::vector<uint8_t> m_dlsData;
     uint8_t m_dlsFullSegNum{0};

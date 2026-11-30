@@ -61,7 +61,6 @@ private:
     void parseFigData(const std::vector<uint8_t>& figData);
 
 private:
-    const std::string m_logTag = {"[Fig_00_Ext_10]"};
 
     bool m_leapSecondPending;
     //time_t m_unixTime;

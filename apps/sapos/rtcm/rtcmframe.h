@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory>
 
+#include "common/logging.h"
 #include "common/hexdump.hpp"
 
 #define RTCM_PREAMBLE	0xd3
@@ -97,7 +98,7 @@ class RtcmFrame {
 
 		size_t skipped=frame ? start : keep;
 		if (skipped)
-			std::cout << "RtcmFrame: Skipped " << skipped << " invalid bytes" << std::endl;
+			WLOG_WARNING("rtcm", "RtcmFrame: Skipped " << skipped << " invalid bytes");
 
 		buffer.erase(buffer.begin(), buffer.begin()+skipped+(frame ? len : 0));
 

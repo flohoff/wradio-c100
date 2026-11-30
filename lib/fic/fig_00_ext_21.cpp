@@ -22,6 +22,7 @@
 #include <sstream>
 #include <iomanip>
 
+#include "common/logging.h"
 #include "fic/fig_00_ext_21.h"
 
 Fig_00_Ext_21::Fig_00_Ext_21(const std::vector<uint8_t>& figData) : Fig_00(figData) {
@@ -127,7 +128,7 @@ void Fig_00_Ext_21::parseFigData(const std::vector<uint8_t>& figData) {
                      * 1 1 0 0 1 1 0 0     204      : 107,9 MHz.
                      */
                     uint8_t frequency = static_cast<uint8_t>((*freqListIter++ & 0xFF));
-                    std::cout << m_logTag << " FM Frequency " << +frequency << " : " << +(frequency*100 + 87500) << " kHz" << std::endl;
+                    WLOG_DEBUG("fic", "FM Frequency " << +frequency << " : " << +(frequency*100 + 87500) << " kHz");
 
                     freqInfo.frequencyInformationType = FrequencyInformationType::FM_RDS;
                     freqInfo.frequenciesKHz.push_back(frequency*100 + 87500);

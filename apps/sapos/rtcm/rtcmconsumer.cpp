@@ -1,4 +1,5 @@
 #include "rtcm/rtcmconsumer.h"
+#include "common/logging.h"
 
 #include <iostream>
 #include <utility>
@@ -7,15 +8,11 @@ RtcmConsumer::RtcmConsumer(std::unique_ptr<RtcmSink> sink)
     : m_sink(std::move(sink)) {}
 
 void RtcmConsumer::dataFrameInput(std::shared_ptr<DabDataFrame> frame) {
-#ifdef DEBUG_RTCMCONSUMER
-  std::cout << "Frame callback called - adding bytes" << std::endl
-            << *frame << std::endl;
-#endif
+  WLOG_TRACE("rtcm", "Frame callback called - adding bytes" << std::endl
+                                                            << *frame);
   m_rtcm.append(frame->userdata(), frame->usersize());
 
-#ifdef DEBUG_RTCMCONSUMER
-  std::cout << "Total RTCM Frame buffer" << std::endl << m_rtcm << std::endl;
-#endif
+  WLOG_TRACE("rtcm", "Total RTCM Frame buffer" << std::endl << m_rtcm);
 
   while (std::shared_ptr<RtcmFrame> sub = m_rtcm.nextFrame())
     m_sink->pushRtcm(sub);

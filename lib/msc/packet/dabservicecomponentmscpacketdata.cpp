@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/packet/dabservicecomponentmscpacketdata.h"
 
 #include <iostream>
@@ -110,8 +111,7 @@ void DabServiceComponentMscPacketData::frameAggregate(std::shared_ptr<DabDataPkt
 }
 
 void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabDataPkt> pkt) {
-#ifdef DEBUG_PKTDEDUPE
-	std::cout << "packetDeduplicate: Packet enter seq " << pkt->seq()
+	WLOG_TRACE("msc.packet", "packetDeduplicate: Packet enter seq " << pkt->seq()
 		<< " length " << (int) pkt->length()
 		<< " size " << (int) pkt->size()
 		<< " plugged " << std::boolalpha << plugged
@@ -119,9 +119,7 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 		<< " address " << pkt->address()
 		<< " continuity " << (int) pkt->continuity()
 		<< " fec handled " << pkt->fec_handled()
-		<< " crc ok " << std::boolalpha << pkt->crc_correct()
-		<< std::endl;
-#endif
+		<< " crc ok " << std::boolalpha << pkt->crc_correct());
 	/* Null/PAD packets or FEC packets - no need to process */
 	if (pkt->address() == 0 || pkt->is_fec()) {
 		return;
@@ -132,9 +130,7 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 		/* Could be ours with a broken header - wait for FEC */
 		if (!pkt->fec_handled() && !pkt->crc_correct())
 			plugged=true;
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq() << " not address " << std::endl;
-#endif
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq() << " not address ");
 		return;
 	}
 
@@ -143,31 +139,23 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 		continuity_last=pkt->continuity();
 		seq_last=pkt->seq();
 
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq() << " init seq_last 0" << std::endl;
-#endif
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq() << " init seq_last 0");
 
 		return;
 	}
 
 	/* No further repair after FEC - drop packets which are still broken */
 	if (pkt->fec_handled() && !pkt->crc_correct()) {
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
-			<< " bad CRC after FEC"
-			<< std::endl;
-#endif
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq()
+			<< " bad CRC after FEC");
 		return;
 	}
 
 	if (plugged) {
 		/* We wait for FEC packets */
 		if (!pkt->fec_handled()) {
-#ifdef DEBUG_PKTDEDUPE
-			std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
-				<< " plugged and non FEC"
-				<< std::endl;
-#endif
+			WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq()
+				<< " plugged and non FEC");
 			return;
 		}
 
@@ -177,20 +165,14 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 		 * FIXME - What happens on sequence number wrap
 		 */
 		if (pkt->seq() <= seq_last) {
-#ifdef DEBUG_PKTDEDUPE
-			std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
-				<< " plugged, non fec and newer packet "
-				<< std::endl;
-#endif
+			WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq()
+				<< " plugged, non fec and newer packet ");
 			return;
 		}
 
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Packet " << pkt->seq()
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Packet " << pkt->seq()
 			<< " forward - unplugged" << std::endl
-			<< *pkt
-			<< std::endl;
-#endif
+			<< *pkt);
 
 		/* The packet came again after the FEC */
 		frameAggregate(pkt);
@@ -204,23 +186,17 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 
 	/* We have already send packets up to this - so we can "skip" aka drop them */
 	if (pkt->seq() <= seq_last) {
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq()
 			<< " old packet "
-			<< " < " << seq_last
-			<< std::endl;
-#endif
+			<< " < " << seq_last);
 		return;
 	}
 
 	if (pkt->fec_handled() ||
 		(pkt->crc_correct() && pkt->continuity() == ((continuity_last+1)&0x3))) {
 
-#ifdef DEBUG_PKTDEDUPE
-		std::cout << "packetDeduplicate: Packet " << pkt->seq()
-			<< " forward - ok or post-fec"
-			<< std::endl;
-#endif
+		WLOG_TRACE("msc.packet", "packetDeduplicate: Packet " << pkt->seq()
+			<< " forward - ok or post-fec");
 		frameAggregate(pkt);
 
 		continuity_last=pkt->continuity();
@@ -232,12 +208,9 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 	//seq_last=pkt->seq();
 	plugged=true;
 
-#ifdef DEBUG_PKTDEDUPE
-	std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
+	WLOG_TRACE("msc.packet", "packetDeduplicate: Dropping packet " << pkt->seq()
 		<< " plugging " << std::endl
-		<< *pkt
-		<< std::endl;
-#endif
+		<< *pkt);
 
 	return;
 }
@@ -311,7 +284,7 @@ void DabServiceComponentMscPacketData::packetSynchronize(const std::vector<uint8
 		 *
 		 */
 		if (m_crcfail > 100) {
-			std::cout << "CRC failed " << m_crcfail << " consecutive packets - may be out of sync - scanning buffer for correct packet" << std::endl;
+			WLOG_WARNING("msc.packet", "CRC failed " << m_crcfail << " consecutive packets - may be out of sync - scanning buffer for correct packet");
 			m_unsyncDataBuffer.erase(m_unsyncDataBuffer.begin(), m_unsyncDataBuffer.begin()+1);
 			continue;
 		}
@@ -320,12 +293,9 @@ void DabServiceComponentMscPacketData::packetSynchronize(const std::vector<uint8
 		 * Create a DabDataPkt and add a sequence no. The sequence number is needed
 		 * for post FEC pipelines to do packet deduplication easily
 		 */
-#ifdef DEBUG_PKTSYNC
-		std::cout << "packetSynchronize: Packet seq " << m_seqno
+		WLOG_TRACE("msc.packet", "packetSynchronize: Packet seq " << m_seqno
 			<< " len " << len
-			<< " buffer.size " << m_unsyncDataBuffer.size()
-			<< std::endl;
-#endif
+			<< " buffer.size " << m_unsyncDataBuffer.size());
 
 		/* FIXME Optimization - we could only move the left over bytes and not after every packet */
 		packetInput(std::make_shared<DabDataPkt>(DabDataPkt(m_seqno++, m_unsyncDataBuffer, len)));

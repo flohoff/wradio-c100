@@ -3,6 +3,7 @@
 #include <getopt.h>
 #include <iostream>
 #include <memory>
+#include <set>
 #include <string.h>
 #include <string>
 #include <sys/un.h>
@@ -10,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "common/logging.h"
+#include "logging/stderrlogger.h"
 #include "output/ntripserver.h"
 #include "output/unixsocketsink.h"
 #include "rtcm/rtcmconsumer.h"
@@ -17,13 +20,25 @@
 #include "tuner/raontunerinput.h"
 #include "usb/usb.hpp"
 
+static const std::set<std::string> logComponents{
+    "app",     "ensemble",   "fic",   "msc",    "msc.audio",
+    "msc.fec", "msc.packet", "ntrip", "rtcm",   "service",
+    "socket",  "tuner",      "usb",   "userapp"};
+
 static void usage(std::ostream &os, const char *name) {
   os << "Usage: " << name << " [options]\n"
      << "  -s, --server <address>  NTRIP server address (default 127.0.0.1)\n"
      << "  -p, --port <port>       NTRIP server port (default 2101)\n"
      << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
      << "  -u, --unix <path>       Send to unix socket instead of NTRIP\n"
-     << "  -h, --help              Show this help\n";
+     << "  -q, --quiet             Log warnings and errors only\n"
+     << "  -v, --verbose           Log debug messages\n"
+     << "  -t, --trace <component> Log everything of a component, repeatable\n"
+     << "  -h, --help              Show this help\n"
+     << "Components:";
+  for (const auto &component : logComponents)
+    os << " " << component;
+  os << "\n";
 }
 
 int main(int argc, char *argv[]) {
@@ -33,15 +48,21 @@ int main(int argc, char *argv[]) {
 
   std::string unixPath;
   bool ntripOption = false;
+  wradio::LogLevel logLevel = wradio::LogLevel::Info;
+  std::set<std::string> traceComponents;
 
   const struct option options[] = {{"server", required_argument, nullptr, 's'},
                                    {"port", required_argument, nullptr, 'p'},
                                    {"mount", required_argument, nullptr, 'm'},
                                    {"unix", required_argument, nullptr, 'u'},
+                                   {"quiet", no_argument, nullptr, 'q'},
+                                   {"verbose", no_argument, nullptr, 'v'},
+                                   {"trace", required_argument, nullptr, 't'},
                                    {"help", no_argument, nullptr, 'h'},
                                    {nullptr, 0, nullptr, 0}};
   int opt;
-  while ((opt = getopt_long(argc, argv, "s:p:m:u:h", options, nullptr)) != -1) {
+  while ((opt = getopt_long(argc, argv, "s:p:m:u:qvt:h", options, nullptr)) !=
+         -1) {
     switch (opt) {
     case 's':
       server = optarg;
@@ -63,6 +84,19 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
       }
       break;
+    case 'q':
+      logLevel = wradio::LogLevel::Warning;
+      break;
+    case 'v':
+      logLevel = wradio::LogLevel::Debug;
+      break;
+    case 't':
+      if (!logComponents.count(optarg)) {
+        std::cerr << "Unknown log component " << optarg << std::endl;
+        return EXIT_FAILURE;
+      }
+      traceComponents.insert(optarg);
+      break;
     case 'h':
       usage(std::cout, argv[0]);
       return 0;
@@ -82,6 +116,8 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
+  wradio::setLogger(std::make_shared<StderrLogger>(logLevel, traceComponents));
+
   USB usb;
   std::shared_ptr<USB::Device> usbdev;
 
@@ -92,11 +128,11 @@ int main(int argc, char *argv[]) {
 
       // Keep waiting if it vanishes while retrying, e.g. replug
       if (usbdev == nullptr && !retry) {
-        std::cerr << "Unable to find usb device" << std::endl;
+        WLOG_ERROR("app", "Unable to find usb device");
         exit(-1);
       }
     } catch (const std::runtime_error &e) {
-      std::cerr << e.what() << " - retrying" << std::endl;
+      WLOG_WARNING("app", e.what() << " - retrying");
       retry = true;
     }
 

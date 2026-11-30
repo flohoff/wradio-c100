@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "userapp/motdecoder.h"
 
 #include <iostream>
@@ -40,7 +41,7 @@ void MotDecoder::motDataInput(const std::vector<uint8_t>& mscDatagroup) {
 
     if(crcFlag) {
         if(!CRC_CCITT_CHECK(mscDatagroup.data(), mscDatagroup.size())) {
-            std::cout << m_logTag << "MSC Datagroup CRC failed!" << std::endl;
+            WLOG_WARNING("userapp", "MSC Datagroup CRC failed!");
             return;
         }
     }
@@ -126,7 +127,7 @@ void MotDecoder::motDataInput(const std::vector<uint8_t>& mscDatagroup) {
                         break;
                     }
                     default: {
-                        std::cout << m_logTag << "MOT DG Header Extension unknown LengthIndex: " << +extHdrParamLengthIndicator << std::endl;
+                        WLOG_DEBUG("userapp", "MOT DG Header Extension unknown LengthIndex: " << +extHdrParamLengthIndicator);
                         break;
                     }
                 }
@@ -158,7 +159,7 @@ void MotDecoder::motDataInput(const std::vector<uint8_t>& mscDatagroup) {
                                 break;
                             }
                             default: {
-                                std::cout << m_logTag << "Unhandled MOT_CONTENT_TYPE: " << +motDataIter->second.motContentType << " -------------------" << std::endl;
+                                WLOG_DEBUG("userapp", "Unhandled MOT_CONTENT_TYPE: " << +motDataIter->second.motContentType << " -------------------");
                                 break;
                             }
                         }
@@ -169,14 +170,14 @@ void MotDecoder::motDataInput(const std::vector<uint8_t>& mscDatagroup) {
                         m_motHdrDataMap.erase(transportId);
                     }
                 } else {
-                    std::cout << m_logTag << "+++++ MOT DG SegmentNumber interruption: " << +motDataIter->second.previousSegmentNumber << " : " << segNum << std::endl;
+                    WLOG_WARNING("userapp", "+++++ MOT DG SegmentNumber interruption: " << +motDataIter->second.previousSegmentNumber << " : " << segNum);
                     m_motHdrDataMap.erase(transportId);
                 }
             }
             break;
         }
         default: {
-            std::cout << m_logTag << "Unsupported MOT Datagroup type: " << +datagroupType << std::endl;
+            WLOG_DEBUG("userapp", "Unsupported MOT Datagroup type: " << +datagroupType);
         }
     }
 }

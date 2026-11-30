@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "service/dabservice.h"
 
 #include <iostream>
@@ -118,7 +119,7 @@ void DabService::setServiceLabel(const std::string& label) {
     if(m_serviceLabel.empty()) {
         m_serviceLabel = label;
 
-        std::cout << m_logTag << " Setting ServiceLabel: " << m_serviceLabel << " to SId: " << std::hex << m_serviceId << std::dec << std::endl;
+        WLOG_DEBUG("service", "Setting ServiceLabel: " << m_serviceLabel << " to SId: " << std::hex << m_serviceId << std::dec);
     }
 }
 
@@ -126,13 +127,13 @@ void DabService::setServiceShortLabel(const std::string& shortLabel) {
     if(m_serviceShortLabel.empty()) {
         m_serviceShortLabel = shortLabel;
 
-        std::cout << m_logTag << " Setting ServiceShortlabel: " << m_serviceShortLabel << " to SId: " << std::hex << m_serviceId << std::dec << std::endl;
+        WLOG_DEBUG("service", "Setting ServiceShortlabel: " << m_serviceShortLabel << " to SId: " << std::hex << m_serviceId << std::dec);
     }
 }
 
 void DabService::addServiceComponent(std::shared_ptr<DabServiceComponent> component) {
     m_components.push_back(component);
-    std::cout << m_logTag << " Adding ServicecomponentPtr with SubChanId: " << std::hex << +component->getSubChannelId() << " for SId: " << +m_serviceId << std::dec << " as Servicecomponent#: " << m_components.size() << std::endl;
+    WLOG_DEBUG("service", "Adding ServicecomponentPtr with SubChanId: " << std::hex << +component->getSubChannelId() << " for SId: " << +m_serviceId << std::dec << " as Servicecomponent#: " << m_components.size());
 }
 
 void DabService::setProgrammeTypeCode(uint8_t intPtyCode) {
@@ -142,7 +143,7 @@ void DabService::setProgrammeTypeCode(uint8_t intPtyCode) {
         m_ptyName16 = registeredtables::PROGRAMME_TYPE_NAME[m_ptyCode][1];
         m_ptyName8 = registeredtables::PROGRAMME_TYPE_NAME[m_ptyCode][2];
 
-        std::cout << m_logTag << " Setting " << (m_ptyIsDynamic ? "dynamic" : "static") << " PTY for SId: " << std::hex << m_serviceId << std::dec << " to: " << +m_ptyCode << " : " << m_ptyNameFull << " : " << m_ptyName16 << " : " << m_ptyName8 << std::endl;
+        WLOG_DEBUG("service", "Setting " << (m_ptyIsDynamic ? "dynamic" : "static") << " PTY for SId: " << std::hex << m_serviceId << std::dec << " to: " << +m_ptyCode << " : " << m_ptyNameFull << " : " << m_ptyName16 << " : " << m_ptyName8);
     }
 }
 

@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "userapp/slideshowdecoder.h"
 
 #include <iostream>
@@ -46,27 +47,27 @@ void SlideshowDecoder::motApplicationDataInput(const MOT_Data& motData) {
     auto slidePtr = std::make_shared<DabSlideshow>();
 
     for(const auto& param : motData.motHeaderParams) {
-        std::cout << m_logTag << " Slideshow Header ParamID: " << std::hex << +param.first << std::dec << ", length: " << +param.second.size() << std::endl;
+        WLOG_DEBUG("userapp", "Slideshow Header ParamID: " << std::hex << +param.first << std::dec << ", length: " << +param.second.size());
         switch(param.first) {
             case 0x04: {
                 //ExpireTime
                 //TODO expiretime parameters parsing and set slide param
                 bool validityFlag = (param.second[0] & 0x80) >> 7 != 0;
-                std::cout << m_logTag << " Slideshow Header ExpireTime: " << +validityFlag << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header ExpireTime: " << +validityFlag);
                 break;
             }
             case 0x05: {
                 //Triggertime
                 //TODO triggertime parameters parsing and set slide param
                 bool validityFlag = (param.second[0] & 0x80) >> 7 != 0;
-                std::cout << m_logTag << " Slideshow Header TriggerTime: " << +validityFlag << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header TriggerTime: " << +validityFlag);
                 break;
             }
             case 0x0C: {
                 //Contentname
                 uint8_t characterSetIndicator = static_cast<uint8_t>((param.second[0] & 0xF0) >> 4);
                 slidePtr->contentName.insert(slidePtr->contentName.begin(), param.second.begin() + 1, param.second.end());
-                std::cout << m_logTag << " Slideshow Header ContentName: " << slidePtr->contentName << " CharacterSet: " << +characterSetIndicator << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header ContentName: " << slidePtr->contentName << " CharacterSet: " << +characterSetIndicator);
                 break;
             }
             case 0x25: {
@@ -74,25 +75,25 @@ void SlideshowDecoder::motApplicationDataInput(const MOT_Data& motData) {
                 slidePtr->categoryId = static_cast<uint8_t>(param.second[0] & 0xFF);
                 slidePtr->slideId = static_cast<uint8_t>(param.second[1] & 0xFF);
                 slidePtr->isCategorized = true;
-                std::cout << m_logTag << " Slideshow Header CategoryID: " << +slidePtr->categoryId << ", SLideID: " << +slidePtr->slideId << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header CategoryID: " << +slidePtr->categoryId << ", SLideID: " << +slidePtr->slideId);
                 break;
             }
             case 0x26: {
                 //CategoryTitle
                 slidePtr->categoryTitle.insert(slidePtr->categoryTitle.begin(), param.second.begin(), param.second.end());
-                std::cout << m_logTag << " Slideshow Header CategoryTitle: " << slidePtr->categoryTitle << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header CategoryTitle: " << slidePtr->categoryTitle);
                 break;
             }
             case 0x27: {
                 //ClickThroughURL
                 slidePtr->clickThroughUrl.insert(slidePtr->clickThroughUrl.begin(), param.second.begin(), param.second.end());
-                std::cout << m_logTag << " Slideshow Header ClickThroughURL: " << slidePtr->clickThroughUrl << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header ClickThroughURL: " << slidePtr->clickThroughUrl);
                 break;
             }
             case 0x28: {
                 //AlternativeLocationURL
                 slidePtr->alternativeLocationUrl.insert(slidePtr->alternativeLocationUrl.begin(), param.second.begin(), param.second.end());
-                std::cout << m_logTag << " Slideshow Header AlternativeLocationURL: " << slidePtr->alternativeLocationUrl << std::endl;
+                WLOG_DEBUG("userapp", "Slideshow Header AlternativeLocationURL: " << slidePtr->alternativeLocationUrl);
                 break;
             }
             case 0x29: {
@@ -108,7 +109,7 @@ void SlideshowDecoder::motApplicationDataInput(const MOT_Data& motData) {
     slidePtr->slideshowData = motData.motBodyData;
     slidePtr->contentSubType = motData.motContentSubtype;
     slidePtr->mimeType = IMAGE_MIMETYPE[motData.motContentSubtype];
-    std::cout << m_logTag << " Slideshow Header Subtype: " << +slidePtr->contentSubType << " MIMEType: " << slidePtr->mimeType << std::endl;
+    WLOG_DEBUG("userapp", "Slideshow Header Subtype: " << +slidePtr->contentSubType << " MIMEType: " << slidePtr->mimeType);
 
     m_userappDataDispatcher.invoke(slidePtr);
 }

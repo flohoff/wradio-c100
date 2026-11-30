@@ -80,7 +80,6 @@ private:
     void parseFigData(const std::vector<uint8_t>& figData);
 
 private:
-    const std::string m_logTag = {"[Fig_00_Ext_08]"};
 
     std::vector<Fig_00_Ext_08::ServiceComponentGlobalDefinition> m_globalDefinitions;
 };

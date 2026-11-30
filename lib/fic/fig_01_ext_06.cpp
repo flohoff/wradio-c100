@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "fic/fig_01_ext_06.h"
 
 #include <iostream>
@@ -48,7 +49,7 @@ void Fig_01_Ext_06::parseFigData(const std::vector<uint8_t>& figData) {
         m_xpadAppType = static_cast<uint8_t>((*figIter++ & 0x1F) & 0xFF);
 
         parseLabel(std::vector<uint8_t>(figIter, figIter+18), m_uappLabel, m_uappShortLabel);
-        std::cout << m_logTag << " XPAD SCIDs: " << std::hex << +m_scIdS << std::dec << " - " << m_uappLabel << " : " << m_uappShortLabel << std::endl;
+        WLOG_DEBUG("fic", "XPAD SCIDs: " << std::hex << +m_scIdS << std::dec << " - " << m_uappLabel << " : " << m_uappShortLabel);
 
         figIter += 18;
     }

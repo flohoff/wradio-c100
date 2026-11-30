@@ -63,7 +63,6 @@ public:
     std::string getDeviceName() const override;
 
 private:
-    const std::string LOG_TAG{"[RaonUsbTuner] "};
     constexpr static uint8_t MAXIMUM_CONCURRENT_SUBCHANNELS{1};
     constexpr static uint8_t RAON_ENDPOINT_OUT = 0x02;
     constexpr static uint8_t RAON_ENDPOINT_IN = 0x82;

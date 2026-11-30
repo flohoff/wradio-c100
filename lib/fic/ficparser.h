@@ -133,7 +133,6 @@ public:
     void reset();
 
 private:
-    const std::string M_LOG_TAG = "[FicParser] ";
 
     CallbackDispatcher<Fig_00_00_Callback> m_fig00_00dispatcher;
     CallbackDispatcher<Fig_00_01_Callback> m_fig00_01dispatcher;

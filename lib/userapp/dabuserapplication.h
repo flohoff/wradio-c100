@@ -55,7 +55,6 @@ public:
     virtual void userApplicationDataInput(const std::vector<uint8_t>& uAppData, uint8_t dataType);
 
 private:
-    const std::string m_logTag{"[DabUserApplication]"};
 
     registeredtables::USERAPPLICATIONTYPE m_userAppType{registeredtables::USERAPPLICATIONTYPE::RFU};
     bool m_caApplied{false};

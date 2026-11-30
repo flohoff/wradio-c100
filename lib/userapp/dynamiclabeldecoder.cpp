@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "userapp/dynamiclabeldecoder.h"
 
 #include <iostream>
@@ -39,7 +40,7 @@ registeredtables::USERAPPLICATIONTYPE DynamiclabelDecoder::getUserApplicationTyp
 }
 
 void DynamiclabelDecoder::reset() {
-    std::cout << m_logTag << " Reseting..." << std::endl;
+    WLOG_DEBUG("userapp", "Reseting...");
     m_dlsData.clear();
     m_dlsFullData.clear();
     m_dlsFullSegNum = 0;
@@ -61,7 +62,7 @@ void DynamiclabelDecoder::applicationDataInput(const std::vector<uint8_t>& appDa
                 uint8_t length = static_cast<uint8_t>((*dlIter++ & 0x0F) + 1);
 
                 if(!CRC_CCITT_CHECK(m_dlsData.data(), static_cast<uint16_t>(length+4))) {
-                    std::cout << m_logTag << " DLS CharData CRC failed" << std::endl;
+                    WLOG_WARNING("userapp", "DLS CharData CRC failed");
                     m_dlsData.clear();
                     return;
                 }
@@ -84,7 +85,7 @@ void DynamiclabelDecoder::applicationDataInput(const std::vector<uint8_t>& appDa
 
                     if(!m_dlsFullData.empty()) {
                         if(segNum != m_dlsFullSegNum+1) {
-                            std::cout << m_logTag << "DLS intermediate SegNum discontinuation: " << +segNum << " : " << +m_dlsFullSegNum << std::endl;
+                            WLOG_WARNING("userapp", "DLS intermediate SegNum discontinuation: " << +segNum << " : " << +m_dlsFullSegNum);
                             m_dlsFullData.clear();
                             m_dlsFullSegNum = 0;
                             return;
@@ -104,7 +105,7 @@ void DynamiclabelDecoder::applicationDataInput(const std::vector<uint8_t>& appDa
 
                     if(!m_dlsFullData.empty()) {
                         if(segNum != m_dlsFullSegNum+1) {
-                            std::cout << m_logTag << "DLS last SegNum discontinuation: " << +segNum << " : " << +m_dlsFullSegNum << std::endl;
+                            WLOG_WARNING("userapp", "DLS last SegNum discontinuation: " << +segNum << " : " << +m_dlsFullSegNum);
                             m_dlsFullData.clear();
                             m_dlsFullSegNum = 0;
                             return;

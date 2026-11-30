@@ -5,6 +5,7 @@
 #include <vector>
 #include <memory>
 
+#include "common/logging.h"
 #include "msc/packet/dabdatapkt.h"
 #include "msc/packet/dabdataframe.h"
 
@@ -59,33 +60,21 @@ class DabDataFrameAggregator {
 				dataframe->append(pkt);
 			}
 
-#ifdef DEBUG_FRAMEAGGREGATOR
-			if (dataframe->dg_has_crc() && !dataframe->dg_crc_correct()) {
-				int	i=0;
-				for (auto &pkt : pkts) {
-					std::cout << "dataFrameAggregator: packet " << i++ << std::endl
-						<< *pkt
-						<< std::endl;
-				}
-
-				std::cout << *dataframe << std::endl;
-			}
-#endif
-
 			/* Header, optional extension field and CRC have to fit */
 			size_t minsize=4;
 			if (dataframe->size() >= minsize && dataframe->dg_has_extension())
 				minsize+=2;
 
 			if (dataframe->size() < minsize) {
-				std::cout << "dataFrameAggregator: Data group too short - dropping frame"
-					<< std::endl;
+				WLOG_WARNING("msc.packet", "dataFrameAggregator: Data group too short - dropping frame");
 				return false;
 			}
 
 			if (dataframe->dg_has_crc() && !dataframe->dg_crc_correct()) {
-				std::cout << "dataFrameAggregator: Data group CRC error - dropping frame"
-					<< std::endl;
+				WLOG_WARNING("msc.packet", "dataFrameAggregator: Data group CRC error - dropping frame");
+				for (auto &pkt : pkts)
+					WLOG_TRACE("msc.packet", *pkt);
+				WLOG_TRACE("msc.packet", *dataframe);
 				return false;
 			}
 
@@ -99,23 +88,19 @@ class DabDataFrameAggregator {
 		bool input(std::shared_ptr<DabDataPkt> pkt) {
 			bool r=false;
 
-#ifdef DEBUG_FRAMEAGGREGATOR
-			std::cout << "Address " << pkt->address()
+			WLOG_TRACE("msc.packet", "Address " << pkt->address()
 				<< " PktSeq " << pkt->seq()
 				<< " FEC handled " << (pkt->fec_handled() ? "Yes" : "No")
 				<< " CRC " << (pkt->crc_correct() ? "Valid" : "Invalid")
 				<< " Continuity " << (int) pkt->continuity()
-				<< " FirstLast " << (int) pkt->frame_firstlast()
-				<< std::endl;
-#endif
+				<< " FirstLast " << (int) pkt->frame_firstlast());
 			if (pkt->frame_first() || pkt->frame_oneandonly()) {
 				pkts.clear();
 			} else if (pkts.empty()) {
 				/* Wait for the start of a frame */
 				return false;
 			} else if (pkt->continuity() != continuity_expected()) {
-				std::cout << "dataFrameAggregator: Continuity gap - dropping frame"
-					<< std::endl;
+				WLOG_WARNING("msc.packet", "dataFrameAggregator: Continuity gap - dropping frame");
 				pkts.clear();
 				return false;
 			}

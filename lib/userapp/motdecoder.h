@@ -40,7 +40,6 @@ public:
     virtual void addUserapplicationDecoder(std::shared_ptr<DabMotUserapplicationDecoder> uAppDecoder);
 
 private:
-    std::string m_logTag = "[MotDecoder] ";
     std::vector<std::shared_ptr<DabMotUserapplicationDecoder>> m_uAppDecoders;
     ConcurrentQueue <std::pair<std::vector<uint8_t>, PAD_APPLICATION_TYPE>> m_conQueue;
 

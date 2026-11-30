@@ -68,6 +68,18 @@ Run the unit tests with
     make test
 
 
+Logging
+-------
+
+The library is silent unless the application passes a `wradio::Logger`
+(`common/logging.h`) to `wradio::setLogger()`. It must be thread safe.
+
+`wradio-sapos` logs to stderr:
+
+    -q              warnings and errors only
+    -v              debug messages
+    -t <component>  everything of a component, repeatable
+
 TODO
 ====
 

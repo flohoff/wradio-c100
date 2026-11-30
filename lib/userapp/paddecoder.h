@@ -43,7 +43,6 @@ public:
     void reset();
 
 private:
-    const std::string m_logTag{"[PadDecoder]"};
 
     std::map<uint8_t, std::shared_ptr<DabUserApplication>> m_userApps;
     std::map<registeredtables::USERAPPLICATIONTYPE, std::shared_ptr<DabUserapplicationDecoder>> m_userAppDecoders;

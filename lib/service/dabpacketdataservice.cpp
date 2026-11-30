@@ -1,4 +1,5 @@
 #include "service/dabpacketdataservice.h"
+#include "common/logging.h"
 
 #include <iostream>
 
@@ -9,12 +10,12 @@ DabPacketDataService::DabPacketDataService(uint32_t freq, uint8_t ecc,
 
 void DabPacketDataService::setLinkDabService(
     std::shared_ptr<DabService> linkedDabSrv) {
-  std::cout << m_logTag << "Linking packet data service..." << std::endl;
+  WLOG_INFO("service", "Linking packet data service...");
   m_linkedDabService = linkedDabSrv;
 
   for (const auto &srvComp : linkedDabSrv->getServiceComponents()) {
-    std::cout << m_logTag << "Component type "
-              << srvComp->getServiceComponentType() << std::endl;
+    WLOG_DEBUG("service",
+               "Component type " << srvComp->getServiceComponentType());
 
     // We only want the packet data component
     if (srvComp->getServiceComponentType() !=

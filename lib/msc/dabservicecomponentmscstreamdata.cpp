@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/dabservicecomponentmscstreamdata.h"
 
 #include <iostream>
@@ -39,7 +40,7 @@ void DabServiceComponentMscStreamData::setDataServiceComponentType(uint8_t dscty
 }
 
 void DabServiceComponentMscStreamData::componentMscDataInput(const std::vector<uint8_t>& mscData) {
-    std::cout << " MscStreamData Input ################" << std::endl;
+    WLOG_DEBUG("msc", "MscStreamData Input ################");
 }
 
 void DabServiceComponentMscStreamData::flushBufferedData() {

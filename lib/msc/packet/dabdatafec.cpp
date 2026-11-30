@@ -1,5 +1,6 @@
 
 #include <cstring>
+#include "common/logging.h"
 #include "msc/packet/dabdatafec.h"
 
 DabDataFec::DabDataFec() {
@@ -33,11 +34,8 @@ bool DabDataFec::packetsProcessFec(void ) {
 	for (auto &pkt : pkts) {
 		uint8_t	*pbuf=pkt->data();
 
-#ifdef DEBUG_FEC
-		std::cout << "packetsProcessFec: Adding packet " << pkt->seq()
-			<< " fec " << std::boolalpha << pkt->is_fec()
-			<< std::endl;
-#endif
+		WLOG_TRACE("msc.fec", "packetsProcessFec: Adding packet " << pkt->seq()
+			<< " fec " << std::boolalpha << pkt->is_fec());
 
 		if (pkt->is_fec()) {
 			/*
@@ -79,7 +77,7 @@ bool DabDataFec::packetsProcessFec(void ) {
 	}
 
 	if (pktbytes != FEC_DATA_SIZE) {
-		std::cout << "DabDataFec: Unable to run FEC - did not receive all packets" << std::endl;
+		WLOG_WARNING("msc.fec", "DabDataFec: Unable to run FEC - did not receive all packets");
 		/*
 		 * Our guarantee is that all packets arrive twice in the post FEC pipeline.
 		 * Once in original form, and once handled by FEC:
@@ -94,12 +92,10 @@ bool DabDataFec::packetsProcessFec(void ) {
 		return true;
 	}
 
-#ifdef DEBUG_FEC
-	std::cout << "packetsProcessFec: FEC pkts " << pktcount
+	WLOG_TRACE("msc.fec", "packetsProcessFec: FEC pkts " << pktcount
 		<< " bytes " << pktbytes
-		<< " FEC packets " << fecpkts << std::endl;
+		<< " FEC packets " << fecpkts);
 	//std::cout << FECHexdump(rstable, FEC_ROWS*(FEC_COLUMNS+FEC_DATA_COLUMNS)) << std::endl;
-#endif
 	for(unsigned int r=0;r<FEC_ROWS;r++) {
 		/* The decoder may return up to one position per parity byte */
 		int corr_pos[FEC_COLUMNS];
@@ -114,9 +110,9 @@ bool DabDataFec::packetsProcessFec(void ) {
 			std::memcpy(rstable[r], row, sizeof(row));
 
 		if (corr_count < 0)
-			std::cout << "packetsProcessFec: Uncorrectable errors in row " << r << " " << corr_count << " errors in FEC" << std::endl;
+			WLOG_WARNING("msc.fec", "packetsProcessFec: Uncorrectable errors in row " << r << " " << corr_count << " errors in FEC");
 		if (corr_count > 0)
-			std::cout << "packetsProcessFec: Correctable errors in row " << r << " " << corr_count << " errors in FEC" << std::endl;
+			WLOG_DEBUG("msc.fec", "packetsProcessFec: Correctable errors in row " << r << " " << corr_count << " errors in FEC");
 
 		/*
 		 * We need to copy back to packet buffers in case of corrected bytes
@@ -129,9 +125,7 @@ bool DabDataFec::packetsProcessFec(void ) {
 		for(int i=0;i<corr_count;i++) {
 			dptr=0;
 			unsigned int cpos=corr_pos[i];
-#ifdef DEBUG_FEC
-			std::cout << "packetsProcessFec: Row " << r << " correction position " << cpos << std::endl;
-#endif
+			WLOG_TRACE("msc.fec", "packetsProcessFec: Row " << r << " correction position " << cpos);
 
 			for (auto &pkt : pkts) {
 				uint8_t	*pbuf=pkt->data();
@@ -144,22 +138,15 @@ bool DabDataFec::packetsProcessFec(void ) {
 
 						if (pbuf[j] != b) {
 							pkt->fec_bytes_inc();
-#ifdef DEBUG_FEC
-							std::cout << "DabDataFec: Packet " << pkt->seq() 
-								<< " correcting byte " << j
-								<< std::endl;
+							WLOG_TRACE("msc.fec", "DabDataFec: Packet " << pkt->seq() 
+								<< " correcting byte " << j);
 
-							std::cout << "Before FEC correction" << std::endl
-								<< *pkt
-								<< std::endl;
-#endif
+							WLOG_TRACE("msc.fec", "Before FEC correction" << std::endl
+								<< *pkt);
 
 							pbuf[j]=b;
-#ifdef DEBUG_FEC
-							std::cout << "After FEC correction" << std::endl
-								<< *pkt
-								<< std::endl;
-#endif
+							WLOG_TRACE("msc.fec", "After FEC correction" << std::endl
+								<< *pkt);
 						}
 					}
 					dptr++;

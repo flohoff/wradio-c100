@@ -68,7 +68,6 @@ public:
     virtual void setEnsembleFrequency(uint32_t ensembleFrequency);
 
 protected:
-    const std::string m_logTag = "[DabService]";
 
     uint32_t m_serviceId{0xFFFFFFFF};
     bool m_isProgrammeService{false};

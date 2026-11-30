@@ -39,7 +39,6 @@ public:
     virtual void reset() override;
 
 private:
-    std::string m_logTag{"[SlideshowDecoder]"};
 
     CallbackDispatcher<UserapplicationDataCallback> m_userappDataDispatcher;
 

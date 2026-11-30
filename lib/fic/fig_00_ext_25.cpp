@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "fic/fig_00_ext_25.h"
 
 #include <iostream>
@@ -41,7 +42,7 @@ void Fig_00_Ext_25::parseFigData(const std::vector<uint8_t> &figData) {
             uint8_t oeClusterId = static_cast<uint8_t>(*figIter++ & 0xFF);
             uint16_t eId = static_cast<uint16_t>(((*figIter++ & 0xFF) << 8) | (*figIter++ & 0xFF));
 
-            std::cout << m_logTag << " SId: " << std::hex << +sid << " OEClusterId: " << +oeClusterId << " EId: " << +eId << std::dec << std::endl;
+            WLOG_DEBUG("fic", "SId: " << std::hex << +sid << " OEClusterId: " << +oeClusterId << " EId: " << +eId << std::dec);
         }
     }
 }

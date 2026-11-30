@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "fic/fig_00_ext_20.h"
 
 #include <iostream>
@@ -44,7 +45,7 @@ void Fig_00_Ext_20::parseFigData(const std::vector<uint8_t>& figData) {
         Fig_00_Ext_20::CHANGETYPE changeFlags = static_cast<Fig_00_Ext_20::CHANGETYPE>(((*figIter & 0x0C) >> 2) & 0xFF);
         Fig_00_Ext_20::PARTTIME ptFlag = static_cast<Fig_00_Ext_20::PARTTIME>(((*figIter & 0x02) >> 2) & 0xFF);
 
-        std::cout << m_logTag << " SId: " << std::hex << sId << " ScIdS: " << scIdS << std::dec << std::endl;
+        WLOG_DEBUG("fic", "SId: " << std::hex << sId << " ScIdS: " << scIdS << std::dec);
 
         bool scFlag = (*figIter++ & 0x01) != 0;
         if(scFlag) {

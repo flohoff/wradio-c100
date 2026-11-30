@@ -47,7 +47,6 @@ public:
     virtual std::shared_ptr<DabServiceComponentMscStreamAudio::AUDIO_DATA_CALLBACK> registerAudioDataCallback(AUDIO_DATA_CALLBACK cb);
 
 private:
-    std::string m_logTag = "[DabServiceComponentMscStreamAudio]";
 
     uint8_t m_ascTy;
 

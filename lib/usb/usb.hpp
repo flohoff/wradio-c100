@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <string>
 
+#include "common/logging.h"
 #include "libusb-1.0/libusb.h"
 #include "common/hexdump.hpp"
 
@@ -88,9 +89,7 @@ class USB::Device {
 	int bulk_write(int endpoint, std::vector<uint8_t> &buffer, unsigned int timeout) {
 		int transferred;
 		int r=libusb_bulk_transfer(handle, endpoint, buffer.data(), buffer.size(), &transferred, timeout*10);
-#ifdef DEBUG_USB
-		std::cout << "USB::bulk_write" << std::endl << Hexdump(buffer.data(), buffer.size()) << std::endl;
-#endif
+		WLOG_TRACE("usb", "USB::bulk_write" << std::endl << Hexdump(buffer.data(), buffer.size()));
 		if (r)
 			return r;
 		return transferred;
@@ -102,9 +101,7 @@ class USB::Device {
 		if (r)
 			return r;
 		buffer.resize(transferred);
-#ifdef DEBUG_USB
-		std::cout << "USB::bulk_read" << std::endl << Hexdump(buffer.data(), buffer.size()) << std::endl;
-#endif
+		WLOG_TRACE("usb", "USB::bulk_read" << std::endl << Hexdump(buffer.data(), buffer.size()));
 		return transferred;
 	}
 };

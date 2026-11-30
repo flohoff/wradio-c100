@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/dabservicecomponent.h"
 
 #include <iostream>
@@ -28,7 +29,7 @@ DabServiceComponent::DabServiceComponent() {
 }
 
 DabServiceComponent::~DabServiceComponent() {
-    std::cout << "Dabservicecomponent base deleted" << std::endl;
+    WLOG_DEBUG("msc", "Dabservicecomponent base deleted");
 }
 
 DabServiceComponent::SERVICECOMPONENTTYPE DabServiceComponent::getServiceComponentType() const {
@@ -164,7 +165,7 @@ void DabServiceComponent::setServiceComponentLabel(const std::string& label) {
     if(m_serviceComponentLabel.empty()) {
         m_serviceComponentLabel = label;
 
-        std::cout << m_logTag << " Setting ServiceComponentLabel: " << m_serviceComponentLabel << " to ScIdS: " << std::hex << +m_scIdS << std::dec << std::endl;
+        WLOG_DEBUG("msc", "Setting ServiceComponentLabel: " << m_serviceComponentLabel << " to ScIdS: " << std::hex << +m_scIdS << std::dec);
     }
 }
 
@@ -172,7 +173,7 @@ void DabServiceComponent::setServiceComponentShortLabel(const std::string& short
     if(m_serviceComponentShortLabel.empty()) {
         m_serviceComponentShortLabel = shortLabel;
 
-        std::cout << m_logTag << " Setting ServiceComponentShortLabel: " << m_serviceComponentShortLabel << " to ScIdS: " << std::hex << +m_scIdS << std::dec << std::endl;
+        WLOG_DEBUG("msc", "Setting ServiceComponentShortLabel: " << m_serviceComponentShortLabel << " to ScIdS: " << std::hex << +m_scIdS << std::dec);
     }
 }
 
@@ -184,7 +185,7 @@ void DabServiceComponent::addUserApplication(const DabUserApplication& uApp) {
         }
     }
 
-    std::cout << m_logTag << " ############## Adding UserApplicationType: " << +uApp.getUserApplicationType() << " with DataServiceComponentType: " << +uApp.getDataServiceComponentType() << " for SubChanId: " << std::hex << +m_subChanId << std::dec << std::endl;
+    WLOG_DEBUG("msc", "############## Adding UserApplicationType: " << +uApp.getUserApplicationType() << " with DataServiceComponentType: " << +uApp.getDataServiceComponentType() << " for SubChanId: " << std::hex << +m_subChanId << std::dec);
     m_userApplications.push_back(uApp);
 }
 

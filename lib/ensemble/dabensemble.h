@@ -100,7 +100,6 @@ private:
     void fig01_06_input(const Fig_01_Ext_06& fig16);
 
 private:
-    const std::string m_logTag = "[DabEnsemble]";
 
     std::shared_ptr<FicParser::Fig_00_Done_Callback> m_00DonePtr;
     void fig_00_done_cb(Fig::FIG_00_TYPE type);

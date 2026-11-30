@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/audio/dabmpegservicecomponentdecoder.h"
 #include "common/global_definitions.h"
 
@@ -56,12 +57,12 @@ void DabMpegServiceComponentDecoder::flushBufferedData() {
 }
 
 void DabMpegServiceComponentDecoder::componentDataInput(const std::vector<uint8_t> &frameData) {
-#ifdef DEBUG
-	std::cout << m_logTag << "componentDataInput: " << frameData.size()
-		<< " - " << +m_frameSize << " : " << +m_subChanBitrate << " : "
-		<< std::hex << std::setfill('0') << std::setw(2) << +frameData[0]
-		<< +frameData[1] << +frameData[2] << std::dec << std::endl;
-#endif
+	if (frameData.size() >= 3) {
+		WLOG_TRACE("msc.audio", "componentDataInput: " << frameData.size()
+			<< " - " << +m_frameSize << " : " << +m_subChanBitrate << " : "
+			<< std::hex << std::setfill('0') << std::setw(2) << +frameData[0]
+			<< +frameData[1] << +frameData[2] << std::dec);
+	}
 
 	if(m_frameSize > 0) {
 		synchronizeData(frameData);
@@ -251,7 +252,7 @@ void DabMpegServiceComponentDecoder::processData() {
 
                             m_audioDataDispatcher.invoke(frameData, 0, channels, samplingRate, false, false);
                         } else {
-                            std::cout << m_logTag << " Wrong FPAD Type: " << +fPadType << std::endl;
+                            WLOG_WARNING("msc.audio", "Wrong FPAD Type: " << +fPadType);
                         }
 
                         break;
@@ -259,7 +260,7 @@ void DabMpegServiceComponentDecoder::processData() {
 
                     break;
                 } else {
-                    std::cout << m_logTag << "Wrong MPEG Syncword" << std::endl;
+                    WLOG_WARNING("msc.audio", "Wrong MPEG Syncword");
                     break;
                 }
             }

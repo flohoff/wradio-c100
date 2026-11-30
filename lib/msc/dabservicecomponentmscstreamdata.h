@@ -37,7 +37,6 @@ public:
     virtual void flushBufferedData() override;
 
 private:
-    std::string m_logTag = "[DabServiceComponentMscStreamData]";
 
     uint8_t m_dscTy;
 };

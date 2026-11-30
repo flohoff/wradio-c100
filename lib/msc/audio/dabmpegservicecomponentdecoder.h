@@ -44,7 +44,6 @@ public:
     virtual std::shared_ptr<AUDIO_COMPONENT_DATA_CALLBACK> registerAudioDataCallback(AUDIO_COMPONENT_DATA_CALLBACK cb);
 
 private:
-    const std::string m_logTag{"[DabMpegServiceComponentDecoder] "};
 
     ConcurrentQueue <std::vector<uint8_t>> m_conQueue;
     std::atomic<bool> m_processThreadRunning{false};

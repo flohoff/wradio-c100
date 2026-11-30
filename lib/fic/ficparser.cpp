@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "fic/ficparser.h"
 #include "common/hexdump.hpp"
 
@@ -35,7 +36,7 @@ FicParser::~FicParser() {
     m_fibProcessThreadRunning = false;
 
     if(m_fibProcessorThread.joinable()) {
-        std::cout << M_LOG_TAG << " Joining FIB processor thread" << std::endl;
+        WLOG_DEBUG("fic", "Joining FIB processor thread");
         m_fibProcessorThread.join();
     }
 }
@@ -57,7 +58,7 @@ void FicParser::call(const std::vector<uint8_t> &data) {
         if(FIB_CRC_CHECK(fib.data())) {
             m_fibDataQueue.push(fib);
         } else {
-            std::cout << M_LOG_TAG << " FIB crc corrupted: " << std::hex << data[0] << " : " << data[1] << std::dec << std::endl;
+            WLOG_WARNING("fic", "FIB crc corrupted: " << std::hex << +data[0] << " : " << +data[1] << std::dec);
         }
 
         ficIter += 32;
@@ -92,7 +93,7 @@ void FicParser::processFib() {
                             break;
                         }
                         default:
-                            std::cout << M_LOG_TAG << "Unknown FIG Type: " << figType << std::endl;
+                            WLOG_DEBUG("fic", "Unknown FIG Type: " << figType);
                             break;
                     }
 
@@ -104,7 +105,7 @@ void FicParser::processFib() {
         }
     }
 
-    std::cout << M_LOG_TAG << "FIB Processor thread stopped" << std::endl;
+    WLOG_DEBUG("fic", "FIB Processor thread stopped");
 }
 
 void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
@@ -123,7 +124,7 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             if(!contains<Fig_00_Ext_01>(m_parsedFig0001, extOne)) {
                 m_parsedFig0001.push_back(extOne);
                 if(m_1wasDone) {
-                    std::cout << "FICParser Ext 2 done" << std::endl;
+                    WLOG_DEBUG("fic", "FICParser Ext 2 done");
                 }
             } else {
                 done = true;
@@ -143,7 +144,7 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             bool done{false};
             if(!contains<Fig_00_Ext_02>(m_parsedFig0002, extTwo)) {
                 if(m_2wasDone) {
-                    std::cout << "FICParser Ext 2 was done" << std::endl;
+                    WLOG_DEBUG("fic", "FICParser Ext 2 was done");
                 }
                 m_parsedFig0002.push_back(extTwo);
             } else {
@@ -163,7 +164,7 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             bool done{false};
             if(!contains<Fig_00_Ext_03>(m_parsedFig0003, extThree)) {
                 if(m_3wasDone) {
-                    std::cout << "FICParser Ext 3 was done" << std::endl;
+                    WLOG_DEBUG("fic", "FICParser Ext 3 was done");
                 }
                 m_parsedFig0003.push_back(extThree);
             } else {
@@ -201,7 +202,7 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             bool done{false};
             if(!contains<Fig_00_Ext_08>(m_parsedFig0008, extEight)) {
                 if(m_8wasDone) {
-                    std::cout << "FICParser Ext 8 done" << std::endl;
+                    WLOG_DEBUG("fic", "FICParser Ext 8 done");
                 }
                 m_parsedFig0008.push_back(extEight);
             } else {
@@ -306,7 +307,7 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             break;
         }
         default:
-            std::cout << M_LOG_TAG << "Unknown Extension0: " << +(ficData[0] & 0x1F) << " ##############################################################" << std::endl;
+            WLOG_DEBUG("fic", "Unknown Extension0: " << +(ficData[0] & 0x1F) << " ##############################################################");
             break;
     }
 }
@@ -396,7 +397,7 @@ void FicParser::parseFig_01(const std::vector<uint8_t>& ficData) {
             break;
         }
         default:
-            std::cout << M_LOG_TAG << "Unknown Extension1: " << +(ficData[0] & 0x07) << " ##############################################################" << std::endl;
+            WLOG_DEBUG("fic", "Unknown Extension1: " << +(ficData[0] & 0x07) << " ##############################################################");
             break;
     }
 

@@ -22,6 +22,7 @@ extern "C" {
 #include <stdlib.h>
 }
 
+#include "common/logging.h"
 #include "output/base64.h"
 #include "common/concurrent_queue.h"
 #include "rtcm/rtcmsink.h"
@@ -104,7 +105,7 @@ class ntripServer : public RtcmSink {
 			/* FIXME Ugly hack - not really HTTP conformant - enough to get going */
 			if (len > 15 && strncasecmp(buffer, "HTTP/1.1 200 OK", 15) != 0) {
 				buffer[len]=0x0;
-				std::cout << "NTripCaster returned " << buffer << std::endl;
+				WLOG_WARNING("ntrip", "NTripCaster returned " << buffer);
 				dropConnection();
 				return;
 			}
@@ -126,10 +127,9 @@ class ntripServer : public RtcmSink {
 			int s=getaddrinfo(m_host.data(), m_port.data(), &hints, &result);
 
 			if (s < 0) {
-				std::cout << "getaddrinfo failed to resolve " << m_host
+				WLOG_WARNING("ntrip", "getaddrinfo failed to resolve " << m_host
 					<< " returned " << s
-					<< " errno " << errno
-					<< std::endl;
+					<< " errno " << errno);
 				return;
 			}
 
@@ -147,10 +147,9 @@ class ntripServer : public RtcmSink {
 					break;
 				}
 
-				std::cout << "connect to " << m_host
+				WLOG_WARNING("ntrip", "connect to " << m_host
 					<< " failed: "
-					<< strerror(errno)
-					<< std::endl;
+					<< strerror(errno));
 
 				close(sock);
 			}

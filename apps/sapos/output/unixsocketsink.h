@@ -15,6 +15,7 @@
 #include <unistd.h>
 
 #include "common/concurrent_queue.h"
+#include "common/logging.h"
 #include "rtcm/rtcmsink.h"
 
 // Writes raw RTCM frames to a listening unix stream socket
@@ -46,8 +47,9 @@ private:
                 sizeof(addr)) < 0) {
       // Log only once until connected again
       if (m_logFailure) {
-        std::cout << "connect to " << m_path << " failed: " << strerror(errno)
-                  << " - retrying" << std::endl;
+        WLOG_WARNING("socket", "connect to " << m_path
+                                             << " failed: " << strerror(errno)
+                                             << " - retrying");
         m_logFailure = false;
       }
       dropConnection();
@@ -59,7 +61,7 @@ private:
     tv.tv_sec = 5;
     setsockopt(m_socket, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
 
-    std::cout << "Connected to " << m_path << std::endl;
+    WLOG_INFO("socket", "Connected to " << m_path);
     m_logFailure = true;
     m_connected = true;
   }
@@ -72,8 +74,8 @@ private:
       if (r < 0 && errno == EINTR)
         continue;
       if (r < 0) {
-        std::cout << "send to " << m_path << " failed: " << strerror(errno)
-                  << std::endl;
+        WLOG_WARNING("socket",
+                     "send to " << m_path << " failed: " << strerror(errno));
         dropConnection();
         return;
       }

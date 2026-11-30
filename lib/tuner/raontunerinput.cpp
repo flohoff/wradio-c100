@@ -19,6 +19,7 @@
  */
 
 #include <iomanip>
+#include "common/logging.h"
 #include "tuner/raontunerinput.h"
 #include "usb/usb.hpp"
 
@@ -37,7 +38,7 @@ RaonTunerInput::RaonTunerInput(std::shared_ptr<USB::Device> usbDevice) : m_usbDe
 }
 
 RaonTunerInput::~RaonTunerInput() {
-    std::cout << LOG_TAG << "destructing...." << std::endl;
+    WLOG_DEBUG("tuner", "destructing....");
 
     stopReadFicThread();
 
@@ -56,7 +57,7 @@ void RaonTunerInput::initialize() {
 void RaonTunerInput::initializeSync() {
     if(!m_isInitialized) {
         if(tunerPowerUp()) {
-		std::cout << "Initializing" << std::endl;
+		WLOG_INFO("tuner", "Initializing");
             configurePowerType();
             configureAddClock();
             tdmbInitTop();
@@ -78,7 +79,7 @@ void RaonTunerInput::initializeSync() {
 
             m_isInitialized = true;
             //FLOm_usbDevice->callCallback(JTunerUsbDevice::TUNER_CALLBACK_TYPE::TUNER_CALLBACK_READY);
-		std::cout << "Initialized" << std::endl;
+		WLOG_INFO("tuner", "Initialized");
         }
     }
 }
@@ -101,11 +102,11 @@ void RaonTunerInput::tuneFrequency(int frequencyKHz) {
 
 void RaonTunerInput::tuneFrequencySync(int frequencyKHz) {
     if(!m_isInitialized) {
-        std::cout << LOG_TAG << "Device not initialized" << std::endl;
+        WLOG_WARNING("tuner", "Device not initialized");
         return;
     }
 
-    std::cout << LOG_TAG << "Tuning Frequency: " << +frequencyKHz << std::endl;
+    WLOG_INFO("tuner", "Tuning Frequency: " << +frequencyKHz);
 
     if(!m_isScanning) {
         //stopReadDataThread();
@@ -151,7 +152,7 @@ void RaonTunerInput::startService(std::shared_ptr<JDabService> serviceLink) {
            m_startServiceLink->getEnsembleEcc() == serviceLink->getEnsembleEcc() &&
            m_startServiceLink->getEnsembleId() == serviceLink->getEnsembleId() &&
            m_startServiceLink->getServiceId() == serviceLink->getServiceId()) {
-            std::cout << LOG_TAG << "Starting service is already running" << std::endl;
+            WLOG_DEBUG("tuner", "Starting service is already running");
 
             //TODO really call 'serviceStarted' if the service is already running?
             //m_usbDevice->serviceStarted(m_startServiceLink->getJavaDabServiceObject());
@@ -162,15 +163,15 @@ void RaonTunerInput::startService(std::shared_ptr<JDabService> serviceLink) {
 }
 
 void RaonTunerInput::startServiceSync(std::shared_ptr<JDabService> serviceLink) {
-    std::cout << LOG_TAG << "startServiceSync Starting service..." << std::endl;
+    WLOG_DEBUG("tuner", "startServiceSync Starting service...");
 
     if(m_isScanning) {
-        std::cout << LOG_TAG << "startServiceSync is scanning" << std::endl;
+        WLOG_DEBUG("tuner", "startServiceSync is scanning");
         return;
     }
 
     if(m_startServiceLink != nullptr) {
-        std::cout << LOG_TAG << "startServiceSync we dont have m_startServiceLink" << std::endl;
+        WLOG_DEBUG("tuner", "startServiceSync we dont have m_startServiceLink");
         m_startServiceLink->decodeAudio(false);
 #if 0 //FLO
         if(m_startServiceLink->getJavaDabServiceObject() != nullptr) {
@@ -180,16 +181,16 @@ void RaonTunerInput::startServiceSync(std::shared_ptr<JDabService> serviceLink) 
     }
 
     if(m_currentFrequency != serviceLink.get()->getEnsembleFrequency()) {
-        std::cout << LOG_TAG << "startServiceSync need to tune" << std::endl;
+        WLOG_DEBUG("tuner", "startServiceSync need to tune");
         m_ensembleCollectFinished = false;
         tuneFrequency(serviceLink.get()->getEnsembleFrequency());
         m_startServiceLink = serviceLink;
-	std::cout << LOG_TAG << "Tune to new frequency" << std::endl;
+	WLOG_DEBUG("tuner", "Tune to new frequency");
         return;
     }
 
     if(m_ensembleCollectFinished) {
-	std::cout << LOG_TAG << "Ensemble done - run" << std::endl;
+	WLOG_DEBUG("tuner", "Ensemble done - run");
         m_startServiceLink = serviceLink;
         setService();
         return;
@@ -205,7 +206,7 @@ void RaonTunerInput::stopAllRunningServices() {
 }
 
 void RaonTunerInput::commandProcessing() {
-    std::cout << LOG_TAG << " CommandQ Process Thread started" << std::endl;
+    WLOG_DEBUG("tuner", "CommandQ Process Thread started");
     while(m_commandThreadRunning) {
         std::function<void(void)> command;
         if (m_commandQueue.tryPop(command, std::chrono::milliseconds(1))) {
@@ -250,11 +251,11 @@ void RaonTunerInput::commandProcessing() {
     }
 
     //FLOstd::cout << LOG_TAG << (m_usbDevice != nullptr ? (m_usbDevice.get()->getDeviceName()) : "NULL") << " CommandQ Process Thread stopped" << std::endl;
-    std::cout << LOG_TAG << " CommandQ Process Thread stopped" << std::endl;
+    WLOG_DEBUG("tuner", "CommandQ Process Thread stopped");
 }
 
 void RaonTunerInput::processScanCommands() {
-    std::cout << LOG_TAG << " ScanCommandQ Process Thread started" << std::endl;
+    WLOG_DEBUG("tuner", "ScanCommandQ Process Thread started");
     while(m_scanCommandThreadRunning) {
         std::function<void(void)> command;
         if (m_scanCommandQueue.tryPop(command, std::chrono::milliseconds(24))) {
@@ -263,7 +264,7 @@ void RaonTunerInput::processScanCommands() {
     }
 
     //FLOstd::cout << LOG_TAG << (m_usbDevice != nullptr ? (m_usbDevice.get()->getDeviceName()) : "NULL") << " ScanCommandQ Process Thread stopped" << std::endl;
-    std::cout << LOG_TAG << " ScanCommandQ Process Thread stopped" << std::endl;
+    WLOG_DEBUG("tuner", "ScanCommandQ Process Thread stopped");
 }
 
 void RaonTunerInput::startScanCommand() {
@@ -321,7 +322,7 @@ void RaonTunerInput::scanNext() {
         if(m_ensembleCollectFinished) {
             for (int i = 0; i < NUM_DAB_N_FREQUENCIES; i++) {
                 if((m_currentScanningEnsembleNum + 1) == DAB_N_FREQUENCIES_IDX[i]) {
-                    std::cout << LOG_TAG << "Skiping NFrequency: " << +DAB_N_FREQUENCIES_IDX[i] << std::endl;
+                    WLOG_DEBUG("tuner", "Skiping NFrequency: " << +DAB_N_FREQUENCIES_IDX[i]);
                     ++m_currentScanningEnsembleNum;
                     break;
                 }
@@ -394,7 +395,7 @@ void RaonTunerInput::setService() {
 }
 
 void RaonTunerInput::ensembleCollectFinished() {
-    std::cout << LOG_TAG << "Ensemble collect finished" << std::endl;
+    WLOG_INFO("tuner", "Ensemble collect finished");
 
     if(m_isScanning) {
         //FLOm_usbDevice->ensembleReady(getEnsemble());
@@ -412,12 +413,12 @@ bool RaonTunerInput::tunerPowerUp() {
         switchPage(REGISTER_PAGE_HOST);
         setRegister(0x7D, 0x06);
         if(readRegister(0x7D) == 0x06) {
-            std::cout << LOG_TAG << " PowerUp okay!" << std::endl;
+            WLOG_INFO("tuner", "PowerUp okay!");
             return true;
         }
     }
 
-    std::cout << LOG_TAG << " PowerUp failed!" << std::endl;
+    WLOG_ERROR("tuner", "PowerUp failed!");
     return false;
 }
 
@@ -494,7 +495,7 @@ void RaonTunerInput::configureAddClock() {
         if(RD15 > 0) {
             break;
         } else {
-            std::cout << LOG_TAG << " ADCClock SYNTH 1st step  UnLock..." << std::endl;
+            WLOG_DEBUG("tuner", "ADCClock SYNTH 1st step  UnLock...");
         }
     }
 }
@@ -1003,7 +1004,7 @@ void RaonTunerInput::setFrequency(uint32_t frequencyKhz) {
 }
 
 void RaonTunerInput::softReset() {
-    std::cout << LOG_TAG << "SoftReset..." << std::endl;
+    WLOG_DEBUG("tuner", "SoftReset...");
     switchPage(REGISTER_PAGE_FM);
 
     setRegister(0x10, 0x48);
@@ -1012,7 +1013,7 @@ void RaonTunerInput::softReset() {
 }
 
 void RaonTunerInput::setupMemoryFIC() {
-    std::cout << LOG_TAG << "Setting up FIC Memory..." << std::endl;
+    WLOG_DEBUG("tuner", "Setting up FIC Memory...");
 
     switchPage(REGISTER_PAGE_DD);
 
@@ -1023,7 +1024,7 @@ void RaonTunerInput::setupMemoryFIC() {
 }
 
 void RaonTunerInput::setupMscThreshold() {
-	std::cout << LOG_TAG << "Setting up MSC Threshold..." << std::endl;
+	WLOG_DEBUG("tuner", "Setting up MSC Threshold...");
 
 	switchPage(REGISTER_PAGE_DD);
 
@@ -1042,7 +1043,7 @@ void RaonTunerInput::clearAndSetupMscMemory() {
 }
 
 void RaonTunerInput::openSubChannel(uint8_t subchanId) {
-    std::cout << LOG_TAG << "Opening subchannel: " << std::hex << +subchanId << std::dec << std::endl;
+    WLOG_INFO("tuner", "Opening subchannel: " << std::hex << +subchanId << std::dec);
 
     switchPage(REGISTER_PAGE_DD);
 
@@ -1056,7 +1057,7 @@ void RaonTunerInput::openSubChannel(uint8_t subchanId) {
 }
 
 void RaonTunerInput::closeSubchannel(uint8_t subchanId) {
-    std::cout << LOG_TAG << "Closing subchannel: " << std::hex << +subchanId << std::dec << std::endl;
+    WLOG_INFO("tuner", "Closing subchannel: " << std::hex << +subchanId << std::dec);
 
     switchPage(REGISTER_PAGE_DD);
 
@@ -1082,7 +1083,7 @@ void RaonTunerInput::closeSubchannel(uint8_t subchanId) {
 }
 
 void RaonTunerInput::onScanReadFic() {
-	std::cout << LOG_TAG << "readFic()" << std::endl;
+	WLOG_DEBUG("tuner", "readFic()");
 	uint8_t lockStatus = getLockStatus();
 
 	if(lockStatus != RTV_DAB_CHANNEL_LOCK_OK) {
@@ -1096,7 +1097,7 @@ void RaonTunerInput::onScanReadFic() {
 			m_scanCommandQueue.push(std::bind(&RaonTunerInput::scanNext, this));
 		}
 
-		std::cout << LOG_TAG << "ScanRetries: " << +m_maxCollectionWaitLoops << " LockStat: " << +lockStatus << std::endl;
+		WLOG_DEBUG("tuner", "ScanRetries: " << +m_maxCollectionWaitLoops << " LockStat: " << +lockStatus);
 		return;
 	}
 
@@ -1111,7 +1112,7 @@ void RaonTunerInput::onScanReadFic() {
 
 		--m_ficCollectionWaitLoops;
 
-		std::cout << LOG_TAG << "FicRetries: " << +m_ficCollectionWaitLoops << std::endl;
+		WLOG_DEBUG("tuner", "FicRetries: " << +m_ficCollectionWaitLoops);
 
 		if(m_ficCollectionWaitLoops <= 0) {
 			m_scanCommandQueue.push(std::bind(&RaonTunerInput::scanNext, this));
@@ -1120,7 +1121,7 @@ void RaonTunerInput::onScanReadFic() {
 }
 
 void RaonTunerInput::startReadFicThread() {
-    std::cout << LOG_TAG << "Starting FIC thread..." << std::endl;
+    WLOG_DEBUG("tuner", "Starting FIC thread...");
 
     if(!m_readFicThreadRunning) {
         m_readFicThreadRunning = true;
@@ -1129,7 +1130,7 @@ void RaonTunerInput::startReadFicThread() {
 }
 
 void RaonTunerInput::stopReadFicThread() {
-    std::cout << LOG_TAG << "Stopping FIC thread..." << std::endl;
+    WLOG_DEBUG("tuner", "Stopping FIC thread...");
     if(m_readFicThreadRunning) {
         m_readFicThreadRunning = false;
         if(m_readFicThread.joinable()) {
@@ -1139,7 +1140,7 @@ void RaonTunerInput::stopReadFicThread() {
 }
 
 void RaonTunerInput::startReadDataThread() {
-    std::cout << LOG_TAG << "Starting Data thread..." << std::endl;
+    WLOG_DEBUG("tuner", "Starting Data thread...");
 
     if(!m_commandThreadRunning) {
         m_commandThreadRunning = true;
@@ -1148,7 +1149,7 @@ void RaonTunerInput::startReadDataThread() {
 }
 
 void RaonTunerInput::stopReadDataThread() {
-    std::cout << LOG_TAG << "Stopping Data thread..." << std::endl;
+    WLOG_DEBUG("tuner", "Stopping Data thread...");
     if(m_commandThreadRunning) {
         m_commandThreadRunning = false;
         if(m_commandThread.joinable()) {
@@ -1158,9 +1159,7 @@ void RaonTunerInput::stopReadDataThread() {
 }
 
 void RaonTunerInput::readMscData() {
-#ifdef DEBUG
-        std::cout << LOG_TAG << "Reading MSC memory" << std::endl;
-#endif
+        WLOG_TRACE("tuner", "Reading MSC memory");
 
 	switchPage(REGISTER_PAGE_MSC1);
 
@@ -1174,7 +1173,7 @@ void RaonTunerInput::readMscData() {
 	if(m_startServiceLink != nullptr && bytesTransfered > 4) {
 		dataInput(std::vector<uint8_t>(mscRecBuff.begin()+4, mscRecBuff.begin()+bytesTransfered), m_currentSubchanId);
 	} else {
-		std::cout << LOG_TAG << "StartServiceLink is null ( less than 4 bytes header )" << std::endl;
+		WLOG_WARNING("tuner", "StartServiceLink is null ( less than 4 bytes header )");
 	}
 
 	switchPage(REGISTER_PAGE_DD);
@@ -1194,16 +1193,16 @@ void RaonTunerInput::readFicData() {
 	switchPage(REGISTER_PAGE_DD);
 	setRegister(INT_E_UCLRL, 0x01);
 
-#ifdef DEBUG
-	std::cout << LOG_TAG << "readFicData FicData Hdr: " << +reFicRet.size() << " : " << +bytesTransfered  << " : " << std::hex << std::setfill('0') << std::setw(2) << +reFicRet[0] << +reFicRet[1] << +reFicRet[2] << +reFicRet[3] << std::dec << std::endl;
-	std::cout << LOG_TAG << "readFicData FicData: " << std::hex << std::setfill('0') << std::setw(2) << +reFicRet[5] << +reFicRet[6] << +reFicRet[7] << +reFicRet[8] << std::dec << std::endl;
-	std::cout << Hexdump((const void *) reFicRet.data(), reFicRet.size()) << std::endl;
-#endif
+	if (reFicRet.size() >= 9) {
+		WLOG_TRACE("tuner", "readFicData FicData Hdr: " << +reFicRet.size() << " : " << +bytesTransfered  << " : " << std::hex << std::setfill('0') << std::setw(2) << +reFicRet[0] << +reFicRet[1] << +reFicRet[2] << +reFicRet[3] << std::dec);
+		WLOG_TRACE("tuner", "readFicData FicData: " << std::hex << std::setfill('0') << std::setw(2) << +reFicRet[5] << +reFicRet[6] << +reFicRet[7] << +reFicRet[8] << std::dec);
+		WLOG_TRACE("tuner", Hexdump((const void *) reFicRet.data(), reFicRet.size()));
+	}
 
 	if (bytesTransfered > 4) {
 		dataInput(std::vector<uint8_t>(reFicRet.begin()+4, reFicRet.begin()+bytesTransfered), 0x64);
 	} else {
-		std::cout << LOG_TAG << "FIC interrupt and bytesTransferred " << bytesTransfered << std::endl;
+		WLOG_WARNING("tuner", "FIC interrupt and bytesTransferred " << bytesTransfered);
 	}
 }
 
@@ -1263,11 +1262,9 @@ void RaonTunerInput::readData() {
 	}
 
 	if(msc1Overrun || msc1Underrun) {
-		std::cout << LOG_TAG
-			<< "Clearing MSC memory for OverUnderRun, MSC0Int" << +msc0Int
+		WLOG_WARNING("tuner", "Clearing MSC memory for OverUnderRun, MSC0Int" << +msc0Int
 			<< ", MSC0Overrun: " << +msc0Overrun
-			<< ", MSC0Underrun: " << +msc0Underrun
-			<< std::endl;
+			<< ", MSC0Underrun: " << +msc0Underrun);
 
 		clearMscBuffer();
 		return;
@@ -1294,7 +1291,7 @@ uint8_t RaonTunerInput::getLockStatus() {
         lockSt |= RTV_DAB_FEC_LOCK_MASK;
     }
 
-    std::cout << LOG_TAG << "LockState at: " << +m_currentFrequency << " : " << +lockSt << std::endl;
+    WLOG_DEBUG("tuner", "LockState at: " << +m_currentFrequency << " : " << +lockSt);
 
     return lockSt;
 }

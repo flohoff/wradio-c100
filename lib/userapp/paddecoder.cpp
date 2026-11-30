@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "userapp/paddecoder.h"
 
 #include <iostream>
@@ -41,7 +42,7 @@ void PadDecoder::padDataInput(const std::vector<uint8_t>& padData) {
         bool ciPresent = (*padRiter & 0x02) >> 1 != 0;
         bool z = (*padRiter & 0x01) != 0;
         if(z) {
-            std::cout << m_logTag << " Z-Field: " << std::boolalpha << z << std::noboolalpha << std::endl;
+            WLOG_DEBUG("userapp", "Z-Field: " << std::boolalpha << z << std::noboolalpha);
         }
         padRiter++; //Byte L data field
 
@@ -84,7 +85,7 @@ void PadDecoder::padDataInput(const std::vector<uint8_t>& padData) {
                             //std::cout << m_logTag << "[" << +i << "] XPadLength: " << +xpadLengthIndex << " : " << +XPAD_SIZE[xpadLengthIndex] << " AppType: " << +xpadAppType << std::endl;
                             auto uAppIter = m_userApps.find(xpadAppType);
                             if(uAppIter != m_userApps.cend()) {
-                                std::cout << m_logTag << " Found Userapp for XPADApptype: " << +xpadAppType << " : " << +uAppIter->second->getXpadAppType() << " UAppType: " << +uAppIter->second->getUserApplicationType() << " DGUsed: " << std::boolalpha << uAppIter->second->dataGroupsUsed() << std::noboolalpha << " DSCTy: " << uAppIter->second->getDataServiceComponentType() << std::endl;
+                                WLOG_DEBUG("userapp", "Found Userapp for XPADApptype: " << +xpadAppType << " : " << +uAppIter->second->getXpadAppType() << " UAppType: " << +uAppIter->second->getUserApplicationType() << " DGUsed: " << std::boolalpha << uAppIter->second->dataGroupsUsed() << std::noboolalpha << " DSCTy: " << uAppIter->second->getDataServiceComponentType());
                             }
                         }
                         if(xpadAppType == 0) {
@@ -117,7 +118,7 @@ void PadDecoder::padDataInput(const std::vector<uint8_t>& padData) {
                             //last datagroup may be complete
                             //std::cout << m_logTag << " MOT Datagroup complete, size: " << +m_currentDataGroup.size() << " : " << +m_currentDataGroupLength << std::endl;
                             if(m_currentDataGroup.size() != m_currentDataGroupLength) {
-                                std::cout << m_logTag << " MOT Datagroup size mismatch, should be: " << +m_currentDataGroupLength << " and is: " << m_currentDataGroup.size() << std::endl;
+                                WLOG_WARNING("userapp", "MOT Datagroup size mismatch, should be: " << +m_currentDataGroupLength << " and is: " << m_currentDataGroup.size());
                             }
 
                             m_motDecoder.motDataInput(m_currentDataGroup);
@@ -126,7 +127,7 @@ void PadDecoder::padDataInput(const std::vector<uint8_t>& padData) {
                         m_currentDataGroup.clear();
                         m_currentDataGroupLength = static_cast<uint16_t>((xpadDataSubfield[0] & 0x3F) << 8 | (xpadDataSubfield[1] & 0xFF));
                     } else {
-                        std::cout << m_logTag << " ############### MOT DG DATA_GROUP_LENGTH_INDICATOR CRC failed ###############" << std::endl;
+                        WLOG_WARNING("userapp", "############### MOT DG DATA_GROUP_LENGTH_INDICATOR CRC failed ###############");
                         m_currentDataGroup.clear();
                         m_currentDataGroupLength = 0;
                     }
@@ -163,21 +164,21 @@ void PadDecoder::padDataInput(const std::vector<uint8_t>& padData) {
 }
 
 void PadDecoder::addUserApplication(std::shared_ptr<DabUserApplication> uApp) {
-    std::cout << m_logTag << " +++++++++++ Adding UserApp: " << +uApp->getUserApplicationType() << std::endl;
+    WLOG_DEBUG("userapp", "+++++++++++ Adding UserApp: " << +uApp->getUserApplicationType());
     m_userApps.insert(std::make_pair(uApp->getXpadAppType(), uApp));
 
 }
 
 void PadDecoder::addUserApplicationDecoder(std::shared_ptr<DabUserapplicationDecoder> uAppDecoder) {
     if(uAppDecoder != nullptr) {
-        std::cout << m_logTag << " +++++++++++ Adding UserAppDecoder: " << +uAppDecoder->getUserApplicationType() << std::endl;
+        WLOG_DEBUG("userapp", "+++++++++++ Adding UserAppDecoder: " << +uAppDecoder->getUserApplicationType());
         m_userAppDecoders.insert(std::make_pair(uAppDecoder->getUserApplicationType(), uAppDecoder));
         if(uAppDecoder->getUserApplicationType() == registeredtables::USERAPPLICATIONTYPE::MOT_SLIDESHOW || uAppDecoder->getUserApplicationType() == registeredtables::USERAPPLICATIONTYPE::MOT_BROADCAST_WEBSITE || uAppDecoder->getUserApplicationType() == registeredtables::USERAPPLICATIONTYPE::EPG) {
-            std::cout << m_logTag << " +++++++++++ Adding MotUserAppDecoder: " << +uAppDecoder->getUserApplicationType() << std::endl;
+            WLOG_DEBUG("userapp", "+++++++++++ Adding MotUserAppDecoder: " << +uAppDecoder->getUserApplicationType());
             m_motDecoder.addUserapplicationDecoder(std::static_pointer_cast<DabMotUserapplicationDecoder>(uAppDecoder));
         }
     } else {
-        std::cout << m_logTag << " +++++++++++ UserAppDecoder is null!" << std::endl;
+        WLOG_WARNING("userapp", "+++++++++++ UserAppDecoder is null!");
     }
 }
 

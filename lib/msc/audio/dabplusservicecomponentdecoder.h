@@ -28,6 +28,7 @@
 
 #include <iostream>
 
+#include "common/logging.h"
 #include "msc/audio/dabservicecomponentdecoder.h"
 #include "common/concurrent_queue.h"
 
@@ -80,7 +81,6 @@ private:
     RSDecoder m_rsDec;
 
 private:
-    const std::string m_logTag = "[DabPlusServiceComponentDecoder]";
 
     DabSuperFrame m_currentSuperFrame;
     bool m_isSync{false};
@@ -121,7 +121,7 @@ private:
             crcVal = (*dataIter++) << 8;
             crcVal = static_cast<uint16_t>(crcVal | (*dataIter));
         } catch(std::out_of_range oor) {
-            std::cout << m_logTag << " CRC iterator out of range catched..." << std::endl;
+            WLOG_WARNING("msc.audio", "CRC iterator out of range catched...");
             return false;
         }
 

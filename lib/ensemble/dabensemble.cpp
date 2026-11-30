@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "ensemble/dabensemble.h"
 
 #include <functional>
@@ -36,7 +37,7 @@ DabEnsemble::~DabEnsemble() {
 }
 
 void DabEnsemble::reset() {
-    std::cout << m_logTag << " Reseting Ensemble informations" << std::endl;
+    WLOG_DEBUG("ensemble", "Reseting Ensemble informations");
 
     m_reseting = true;
     m_ensembleCollectFinished = false;
@@ -209,19 +210,19 @@ void DabEnsemble::fig00_00_input(const Fig_00_Ext_00& fig00) {
     m_cifCntLow = fig00.getCifCountLow();
 
     if((m_cifCntHigh != m_cifCntHighNext || m_cifCntLow != m_cifCntLowNext) && !m_isInitializing) {
-        std::cout << m_logTag << " CIF Counter interrupted" << std::endl;
-        std::cout << m_logTag << " FIG 00 Ext 00 CifCnt    : " << +m_cifCntHigh << ":" << +m_cifCntLow << std::endl;
-        std::cout << m_logTag << " FIG 00 Ext 00 CifCntNext: " << +m_cifCntHighNext << ":" << +m_cifCntLowNext << std::endl;
+        WLOG_WARNING("ensemble", "CIF Counter interrupted");
+        WLOG_DEBUG("ensemble", "FIG 00 Ext 00 CifCnt    : " << +m_cifCntHigh << ":" << +m_cifCntLow);
+        WLOG_DEBUG("ensemble", "FIG 00 Ext 00 CifCntNext: " << +m_cifCntHighNext << ":" << +m_cifCntLowNext);
     }
 
     m_cifCntHighNext = static_cast<uint8_t>((m_cifCntLowNext >= 246) ? ((m_cifCntHigh+1) % 20) : m_cifCntHigh);
     m_cifCntLowNext = static_cast<uint8_t>((m_cifCntLow + 4) % 250);
 
     if(fig00.getChangeFlag() != Fig_00_Ext_00::NO_CHANGE) {
-        std::cout << m_logTag << " Fig_00_Ext_00 ChangeFlag: " << +fig00.getChangeFlag() << " OccChange: " << +fig00.getOccurenceChange() << std::endl;
+        WLOG_DEBUG("ensemble", "Fig_00_Ext_00 ChangeFlag: " << +fig00.getChangeFlag() << " OccChange: " << +fig00.getOccurenceChange());
     }
     if(fig00.isNextConfiguration()) {
-        std::cout << m_logTag << " Fig_00_Ext_00 nextConfiguration" << std::endl;
+        WLOG_DEBUG("ensemble", "Fig_00_Ext_00 nextConfiguration");
     }
 
     m_isInitializing = false;
@@ -341,7 +342,7 @@ void DabEnsemble::fig00_03_input(const Fig_00_Ext_03& fig03) {
     for(const auto& packetDesc : fig03.getPacketModeServiceDescriptions()) {
         auto compIter = m_packetComponentsMap.find(packetDesc.serviceComponentId);
         if(compIter != m_packetComponentsMap.cend()) {
-            std::cout << m_logTag << " PacketComponent: " << std::hex << packetDesc.serviceComponentId << " setting SubchannelId: " << +packetDesc.subchannelId << std::dec << " PacketAddress: " << +packetDesc.packetAddress << " updating" << std::endl;
+            WLOG_DEBUG("ensemble", "PacketComponent: " << std::hex << packetDesc.serviceComponentId << " setting SubchannelId: " << +packetDesc.subchannelId << std::dec << " PacketAddress: " << +packetDesc.packetAddress << " updating");
             compIter->second->setSubchannelId(packetDesc.subchannelId);
             compIter->second->setDataServiceComponentType(packetDesc.dataServiceComponentType);
             compIter->second->setCaOrganization(packetDesc.caOrganization);
@@ -444,7 +445,7 @@ void DabEnsemble::fig00_24_input(const Fig_00_Ext_24& fig24) {
 
 void DabEnsemble::fig00_08_input(const Fig_00_Ext_08& fig08) {
     if(m_streamComponentsMap.empty()) {
-        std::cout << m_logTag << " FIG 00 Ext 08 Maps still empty" << std::endl;
+        WLOG_DEBUG("ensemble", "FIG 00 Ext 08 Maps still empty");
         return;
     }
 
@@ -457,7 +458,7 @@ void DabEnsemble::fig00_08_input(const Fig_00_Ext_08& fig08) {
         } else {
             auto packCompIter = m_packetComponentsMap.find(srvGlobalDef.serviceComponentId);
             if(packCompIter != m_packetComponentsMap.cend()) {
-                std::cout << m_logTag << " FIG 00 Ext 08 setting ScIdS for SId: " << std::hex << +srvGlobalDef.serviceId << ", ScId: " << +srvGlobalDef.serviceComponentId << ", SubChanId: " << +packCompIter->second->getSubChannelId() << " to: " << +srvGlobalDef.scIdS << std::dec << std::endl;
+                WLOG_DEBUG("ensemble", "FIG 00 Ext 08 setting ScIdS for SId: " << std::hex << +srvGlobalDef.serviceId << ", ScId: " << +srvGlobalDef.serviceComponentId << ", SubChanId: " << +packCompIter->second->getSubChannelId() << " to: " << +srvGlobalDef.scIdS << std::dec);
                 packCompIter->second->setServiceComponentIdWithinService(srvGlobalDef.scIdS);
             }
         }
@@ -465,12 +466,12 @@ void DabEnsemble::fig00_08_input(const Fig_00_Ext_08& fig08) {
 }
 
 void DabEnsemble::fig00_09_input(const Fig_00_Ext_09& fig09) {
-    std::cout << m_logTag << " Ensemble ECC: " << std::hex << +fig09.getEnsembleEcc() << std::dec << std::endl;
+    WLOG_DEBUG("ensemble", "Ensemble ECC: " << std::hex << +fig09.getEnsembleEcc() << std::dec);
     m_ensembleEcc = fig09.getEnsembleEcc();
 }
 
 void DabEnsemble::fig00_10_input(const Fig_00_Ext_10& fig10) {
-    std::cout << m_logTag << " DateAndTime: " << +fig10.getDabTime().unixTimestampSeconds << std::endl;
+    WLOG_DEBUG("ensemble", "DateAndTime: " << +fig10.getDabTime().unixTimestampSeconds);
 
     m_dateAndTimeDispatcher.invoke(fig10.getDabTime());
 }
@@ -482,7 +483,7 @@ void DabEnsemble::fig00_13_input(const Fig_00_Ext_13& fig13) {
             for(const auto& component : (*serviceIter).second.getServiceComponents()) {
                 if(component->getServiceComponentIdWithinService() == uAppInfo.scIdS) {
                     for(const auto& uApp : uAppInfo.userApplications) {
-                        std::cout << m_logTag << " FIG 00 Ext 13 Adding UserApplication: " << uApp.userAppType << std::endl;
+                        WLOG_DEBUG("ensemble", "FIG 00 Ext 13 Adding UserApplication: " << uApp.userAppType);
                         DabUserApplication userApp;
                         userApp.setCaOrganization(uApp.caOrganization);
                         userApp.setDataServiceComonentType(uApp.dataServiceComponentType);
@@ -498,7 +499,7 @@ void DabEnsemble::fig00_13_input(const Fig_00_Ext_13& fig13) {
                 }
             }
         } else {
-            std::cout << m_logTag << " SCIDS UserApplication not found" << std::endl;
+            WLOG_DEBUG("ensemble", "SCIDS UserApplication not found");
         }
     }
 }
@@ -550,26 +551,26 @@ void DabEnsemble::fig00_18_input(const Fig_00_Ext_18& fig18) {
 void DabEnsemble::fig00_19_input(const Fig_00_Ext_19& fig19) {
     for(const auto& aSwitched : fig19.getSwitchedAnnouncements()) {
         if(aSwitched.isNewlyIntroduced) {
-            std::cout << "[Fig_00_Ext_19]" << " Announcement for ClusterId: 0x" << std::hex << +aSwitched.clusterId << std::dec << " received. SwitchSize: " << +aSwitched.announcementsSwitched.size() << std::endl;
+            WLOG_DEBUG("ensemble", "Announcement for ClusterId: 0x" << std::hex << +aSwitched.clusterId << std::dec << " received. SwitchSize: " << +aSwitched.announcementsSwitched.size());
         }
         auto switchedIter = m_activeAnnouncements.find(aSwitched.clusterId);
         if(switchedIter != m_activeAnnouncements.cend()) {
-            std::cout << "[Fig_00_Ext_19]" << " Announcement for ClusterId: 0x" << std::hex << +aSwitched.clusterId << std::dec << " already in map, newly: " <<
-            std::boolalpha << aSwitched.isNewlyIntroduced << std::noboolalpha << ", AnnounceSize: " << +aSwitched.announcementsSwitched.size() << std::endl;
+            WLOG_DEBUG("ensemble", "Announcement for ClusterId: 0x" << std::hex << +aSwitched.clusterId << std::dec << " already in map, newly: " <<
+            std::boolalpha << aSwitched.isNewlyIntroduced << std::noboolalpha << ", AnnounceSize: " << +aSwitched.announcementsSwitched.size());
             //if(!aSwitched.isNewlyIntroduced) {
             //Announcement in list, switched-list is empty....announcement ended
             if(aSwitched.announcementsSwitched.empty()) {
-                std::cout << "[Fig_00_Ext_19]" << " Announcement for ClusterId: 0x" << std::hex << +(*switchedIter).second.clusterId << std::dec << " ended, removing from map" << std::endl;
+                WLOG_DEBUG("ensemble", "Announcement for ClusterId: 0x" << std::hex << +(*switchedIter).second.clusterId << std::dec << " ended, removing from map");
                 m_activeAnnouncements.erase(switchedIter);
             }
             //}
         } else {
             if(aSwitched.isNewlyIntroduced) {
                 if(!aSwitched.announcementsSwitched.empty()) {
-                    std::cout << "[Fig_00_Ext_19]" << " Adding newlyIntroduced Announcement with ClusterId: 0x" << std::hex << +aSwitched.clusterId  << std::dec << std::endl;
+                    WLOG_DEBUG("ensemble", "Adding newlyIntroduced Announcement with ClusterId: 0x" << std::hex << +aSwitched.clusterId  << std::dec);
                     m_activeAnnouncements.insert(std::make_pair(aSwitched.clusterId, aSwitched));
                 } else {
-                    std::cout << "[Fig_00_Ext_19]" << " Not adding newlyIntroduced Announcement with ClusterId: 0x" << std::hex << +aSwitched.clusterId  << std::dec << " , switched is empty" << std::endl;
+                    WLOG_DEBUG("ensemble", "Not adding newlyIntroduced Announcement with ClusterId: 0x" << std::hex << +aSwitched.clusterId  << std::dec << " , switched is empty");
                 }
             }
         }
@@ -589,7 +590,7 @@ void DabEnsemble::fig01_00_input(const Fig_01_Ext_00& fig10) {
 }
 
 void DabEnsemble::fig01_01_input(const Fig_01_Ext_01& fig11) {
-    std::cout << m_logTag << " ServiceSanity FIC 01_01: " << std::hex << +fig11.getProgrammeServiceId() << std::dec << " : " << fig11.getProgrammeServiceLabel() << std::endl;
+    WLOG_DEBUG("ensemble", "ServiceSanity FIC 01_01: " << std::hex << +fig11.getProgrammeServiceId() << std::dec << " : " << fig11.getProgrammeServiceLabel());
     auto serviceIter = m_servicesMap.find(fig11.getProgrammeServiceId());
     if(serviceIter != m_servicesMap.cend()) {
         serviceIter->second.setLabelCharset(fig11.getCharset());
@@ -599,7 +600,7 @@ void DabEnsemble::fig01_01_input(const Fig_01_Ext_01& fig11) {
 }
 
 void DabEnsemble::fig01_04_input(const Fig_01_Ext_04& fig14) {
-    std::cout << m_logTag << " ServiceSanity FIC 01_04: " << std::hex << +fig14.getServiceId() << std::dec << ", SCIDs: " << +fig14.getServiceComponentIdWithinService() << " : " << fig14.getServiceComponentLabel() << std::endl;
+    WLOG_DEBUG("ensemble", "ServiceSanity FIC 01_04: " << std::hex << +fig14.getServiceId() << std::dec << ", SCIDs: " << +fig14.getServiceComponentIdWithinService() << " : " << fig14.getServiceComponentLabel());
     auto serviceIter = m_servicesMap.find(fig14.getServiceId());
     if(serviceIter != m_servicesMap.cend()) {
         for(auto component : serviceIter->second.getServiceComponents()) {
@@ -613,7 +614,7 @@ void DabEnsemble::fig01_04_input(const Fig_01_Ext_04& fig14) {
 }
 
 void DabEnsemble::fig01_05_input(const Fig_01_Ext_05& fig15) {
-    std::cout << m_logTag << " ServiceSanity FIC 01_05: " << std::hex << +fig15.getDataServiceId() << std::dec << " : " << fig15.getDataServiceLabel() << std::endl;
+    WLOG_DEBUG("ensemble", "ServiceSanity FIC 01_05: " << std::hex << +fig15.getDataServiceId() << std::dec << " : " << fig15.getDataServiceLabel());
     auto serviceIter = m_servicesMap.find(fig15.getDataServiceId());
     if(serviceIter != m_servicesMap.cend()) {
         serviceIter->second.setLabelCharset(fig15.getCharset());
@@ -628,12 +629,12 @@ void DabEnsemble::fig01_06_input(const Fig_01_Ext_06& fig16) {
 
 
 void DabEnsemble::fig_00_done_cb(Fig::FIG_00_TYPE type) {
-    std::cout << m_logTag << " FIG 00 Extension: " << +type << " done ###########" << std::endl;
+    WLOG_DEBUG("ensemble", "FIG 00 Extension: " << +type << " done ###########");
 
     switch (type) {
         case Fig::FIG_00_TYPE::BASIC_SUBCHANNEL_ORGANIZATION: {
             if(m_fig003done && !m_fig001done) {
-                std::cout << m_logTag << " ServiceSanity FIC 00_01 Done!" << std::endl;
+                WLOG_DEBUG("ensemble", "ServiceSanity FIC 00_01 Done!");
                 m_08Ptr = m_ficPtr->registerFig_00_08_Callback(std::bind(&DabEnsemble::fig00_08_input, this, std::placeholders::_1));
                 m_fig001done = true;
             }
@@ -641,7 +642,7 @@ void DabEnsemble::fig_00_done_cb(Fig::FIG_00_TYPE type) {
         }
         case Fig::FIG_00_TYPE::BASIC_SERVICE_COMPONENT_DEFINITION: {
             if(!m_fig002done) {
-                std::cout << m_logTag << " ServiceSanity FIC 00_02 Done!" << std::endl;
+                WLOG_DEBUG("ensemble", "ServiceSanity FIC 00_02 Done!");
                 //There are Packet streams
                 if(!m_packetComponentsMap.empty()) {
                     m_03Ptr = m_ficPtr->registerFig_00_03_Callback(std::bind(&DabEnsemble::fig00_03_input, this, std::placeholders::_1));
@@ -658,7 +659,7 @@ void DabEnsemble::fig_00_done_cb(Fig::FIG_00_TYPE type) {
         }
         case Fig::FIG_00_TYPE::SERVICE_COMPONENT_PACKET_MODE: {
             if(!m_fig003done && !m_fig008done) {
-                std::cout << m_logTag << " ServiceSanity FIC 00_03 Done!" << std::endl;
+                WLOG_DEBUG("ensemble", "ServiceSanity FIC 00_03 Done!");
                 m_01Ptr = m_ficPtr->registerFig_00_01_Callback(std::bind(&DabEnsemble::fig00_01_input, this, std::placeholders::_1));
                 m_fig003done = true;
             }
@@ -698,13 +699,13 @@ void DabEnsemble::fig_00_done_cb(Fig::FIG_00_TYPE type) {
             break;
     }
 
-    std::cout << m_logTag << "m_fig001done: " << m_fig001done << std::endl;
-    std::cout << m_logTag << "m_fig002done: " << m_fig002done << std::endl;
-    std::cout << m_logTag << "m_fig003done: " << m_fig003done << std::endl;
-    std::cout << m_logTag << "m_fig008done: " << m_fig008done << std::endl;
-    std::cout << m_logTag << "m_fig013done: " << m_fig013done << std::endl;
-    std::cout << m_logTag << "m_fig014done: " << m_fig014done << std::endl;
-    std::cout << m_logTag << "m_fig1done: " << m_fig1done << std::endl;
+    WLOG_DEBUG("ensemble", "m_fig001done: " << m_fig001done);
+    WLOG_DEBUG("ensemble", "m_fig002done: " << m_fig002done);
+    WLOG_DEBUG("ensemble", "m_fig003done: " << m_fig003done);
+    WLOG_DEBUG("ensemble", "m_fig008done: " << m_fig008done);
+    WLOG_DEBUG("ensemble", "m_fig013done: " << m_fig013done);
+    WLOG_DEBUG("ensemble", "m_fig014done: " << m_fig014done);
+    WLOG_DEBUG("ensemble", "m_fig1done: " << m_fig1done);
     if(m_fig001done && m_fig002done && m_fig003done && m_fig008done && m_fig013done) {
         m_fig0done = true;
         if(m_fig1done) {
@@ -714,7 +715,7 @@ void DabEnsemble::fig_00_done_cb(Fig::FIG_00_TYPE type) {
 }
 
 void DabEnsemble::fig_01_done_cb(Fig::FIG_01_TYPE type) {
-    std::cout << m_logTag << " FIG 01 Extension: " << +type << " done ###########" << std::endl;
+    WLOG_DEBUG("ensemble", "FIG 01 Extension: " << +type << " done ###########");
     switch (type) {
         case Fig::FIG_01_TYPE::ENSEMBLE_LABEL: {
             m_fig100done = true;
@@ -752,7 +753,7 @@ void DabEnsemble::checkServiceSanity() {
     for(const auto& srvMap : m_servicesMap) {
         auto srv = srvMap.second;
         for(const auto& srvComp : srv.getServiceComponents()) {
-            std::cout << m_logTag << " ServiceSanity Check for SId: " << std::hex << +srv.getServiceId() << std::dec << " Components: " << +srv.getServiceComponents().size() << " : " << +srv.getNumberServiceComponents() << std::endl;
+            WLOG_DEBUG("ensemble", "ServiceSanity Check for SId: " << std::hex << +srv.getServiceId() << std::dec << " Components: " << +srv.getServiceComponents().size() << " : " << +srv.getNumberServiceComponents());
             if(srvComp->getSubChannelId() != 0xFF && srvComp->getMscStartAddress() != 0xFFFF && srvComp->getSubchannelSize() != 0xFFFF && (srv.getNumberServiceComponents() == srv.getServiceComponents().size()) ) {
                 switch(srvComp->getServiceComponentType()) {
                     case DabServiceComponent::SERVICECOMPONENTTYPE::MSC_PACKET_MODE_DATA: {
@@ -760,18 +761,18 @@ void DabEnsemble::checkServiceSanity() {
                         if(packComp->getProtectionLevel() != 0xFF && packComp->getProtectionType() != 0xFF) {
                             continue;
                         } else {
-                            std::cout << m_logTag << " ServiceSanity failed for SId: " << std::hex << +srv.getServiceId() << ", SubchanId: "  << +srvComp->getSubChannelId() << std::dec << ", MSC: " << +srvComp->getMscStartAddress() << ", SubSize: " << +srvComp->getSubchannelSize() << std::endl;
+                            WLOG_DEBUG("ensemble", "ServiceSanity failed for SId: " << std::hex << +srv.getServiceId() << ", SubchanId: "  << +srvComp->getSubChannelId() << std::dec << ", MSC: " << +srvComp->getMscStartAddress() << ", SubSize: " << +srvComp->getSubchannelSize());
                             return;
                         }
                     }
                     case DabServiceComponent::SERVICECOMPONENTTYPE::MSC_STREAM_AUDIO: {
                         std::shared_ptr<DabServiceComponentMscStreamAudio> mscSaComp = std::static_pointer_cast<DabServiceComponentMscStreamAudio>(srvComp);
                         if(srv.getServiceLabel().empty()) {
-                            std::cout << m_logTag << " ServiceSanity failed for empty servicelabel" << std::endl;
+                            WLOG_DEBUG("ensemble", "ServiceSanity failed for empty servicelabel");
                             return;
                         }
                         if(m_ensembleEcc == 0xFF) {
-                            std::cout << m_logTag << " ServiceSanity failed for EnsembleECC is 0xFF" << std::endl;
+                            WLOG_DEBUG("ensemble", "ServiceSanity failed for EnsembleECC is 0xFF");
                             return;
                         }
 
@@ -784,7 +785,7 @@ void DabEnsemble::checkServiceSanity() {
 
                 continue;
             } else {
-                std::cout << m_logTag << " ServiceSanity failed for SId: " << std::hex << +srv.getServiceId() << ", SubchanId: "  << +srvComp->getSubChannelId() << std::dec << ", MSC: " << +srvComp->getMscStartAddress() << ", SubSize: " << +srvComp->getSubchannelSize() << " Components: " << +srv.getServiceComponents().size() << " : " << +srv.getNumberServiceComponents() << std::endl;
+                WLOG_DEBUG("ensemble", "ServiceSanity failed for SId: " << std::hex << +srv.getServiceId() << ", SubchanId: "  << +srvComp->getSubChannelId() << std::dec << ", MSC: " << +srvComp->getMscStartAddress() << ", SubSize: " << +srvComp->getSubchannelSize() << " Components: " << +srv.getServiceComponents().size() << " : " << +srv.getNumberServiceComponents());
                 return;
             }
         }
@@ -807,7 +808,7 @@ void DabEnsemble::checkServiceSanity() {
     m_15Ptr = nullptr;
     m_16Ptr = nullptr;
 
-    std::cout << m_logTag << " ServiceSanity passed!" << std::endl;
+    WLOG_DEBUG("ensemble", "ServiceSanity passed!");
     m_ensembleCollectFinished = true;
 
     m_ensembleCollectDoneDispatcher.invoke();

@@ -171,7 +171,6 @@ public:
     */
 
 private:
-    const std::string m_logTag = {"[Fig_00_Ext_02]"};
 
     std::vector<ServiceDescription> m_serviceDescriptions;
 

@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/audio/dabplusservicecomponentdecoder.h"
 
 extern "C" {
@@ -33,7 +34,7 @@ DabPlusServiceComponentDecoder::DabPlusServiceComponentDecoder() {
 }
 
 DabPlusServiceComponentDecoder::~DabPlusServiceComponentDecoder() {
-    std::cout << m_logTag << " Deconstructing" << std::endl;
+    WLOG_DEBUG("msc.audio", "Deconstructing");
 
     m_processThreadRunning = false;
     if(m_processThread.joinable()) {
@@ -50,7 +51,7 @@ void DabPlusServiceComponentDecoder::setSubchannelBitrate(uint16_t bitrate) {
     //audio_super_frame_size (bytes) = subchannel_index × 110
     m_superFrameSize = static_cast<uint16_t>((m_subChanBitrate / 8) * 110);
 
-    std::cout << m_logTag << " SuperFrameSize: " << +m_superFrameSize << " SubchanBitrate: " << +m_subChanBitrate << std::endl;
+    WLOG_DEBUG("msc.audio", "SuperFrameSize: " << +m_superFrameSize << " SubchanBitrate: " << +m_subChanBitrate);
 }
 
 void DabPlusServiceComponentDecoder::componentDataInput(const std::vector<uint8_t> &frameData) {
@@ -106,7 +107,7 @@ void DabPlusServiceComponentDecoder::synchronizeData(const std::vector<uint8_t>&
                 continue;
             }
         } else {
-            std::cout << m_logTag << " FireCode: 0x" << std::hex << +checkData[0] << " 0x" << +checkData[1] << " 0x" << +checkData[2] << " 0x" << +checkData[3] << " 0x" << +checkData[4] << std::dec << std::endl;
+            WLOG_DEBUG("msc.audio", "FireCode: 0x" << std::hex << +checkData[0] << " 0x" << +checkData[1] << " 0x" << +checkData[2] << " 0x" << +checkData[3] << " 0x" << +checkData[4] << std::dec);
         }
 
         unsyncIter++;
@@ -199,7 +200,7 @@ void DabPlusServiceComponentDecoder::processData() {
                         }
                         default:
                             //Though shall not pass
-                            std::cout << m_logTag << " Bad NumAUs: " << +m_currentSuperFrame.numAUs << std::endl;
+                            WLOG_WARNING("msc.audio", "Bad NumAUs: " << +m_currentSuperFrame.numAUs);
                             break;
                     }
 
@@ -209,7 +210,7 @@ void DabPlusServiceComponentDecoder::processData() {
                     bool badAuStart{false};
                     for (uint8_t i = 1; i < m_currentSuperFrame.numAUs; i++) {
                         if(!m_processThreadRunning) {
-                            std::cout << m_logTag << " Breaking for thread stop at getting AU lengths" << std::endl;
+                            WLOG_DEBUG("msc.audio", "Breaking for thread stop at getting AU lengths");
                             return;
                         }
 
@@ -222,9 +223,9 @@ void DabPlusServiceComponentDecoder::processData() {
 
                         //AU start sanity checks
                         if(auStart > m_superFrameSize || auStart <= m_currentSuperFrame.auStarts[i-1]) {
-                            std::cout << m_logTag << " Bad AU-Start NumAUs " << +m_currentSuperFrame.numAUs << " : " << +i << std::endl;
-                            std::cout << m_logTag << " Bad AU-Start: " << +auStart << " : " << +m_superFrameSize << std::endl;
-                            std::cout << m_logTag << " Bad AU-Start: " << +auStart << " : " << +m_currentSuperFrame.auStarts[i-1] << std::endl;
+                            WLOG_WARNING("msc.audio", "Bad AU-Start NumAUs " << +m_currentSuperFrame.numAUs << " : " << +i);
+                            WLOG_WARNING("msc.audio", "Bad AU-Start: " << +auStart << " : " << +m_superFrameSize);
+                            WLOG_WARNING("msc.audio", "Bad AU-Start: " << +auStart << " : " << +m_currentSuperFrame.auStarts[i-1]);
                             badAuStart = true;
                             break;
                         }
@@ -254,7 +255,7 @@ void DabPlusServiceComponentDecoder::processData() {
             }
 
             if(m_dabSuperFrameCount > 5) {
-                std::cout << m_logTag << " SuperFrame damaged #########################" << std::endl;
+                WLOG_WARNING("msc.audio", "SuperFrame damaged #########################");
                 m_isSync = false;
                 m_dabSuperFrameCount = 0;
             }
@@ -295,7 +296,7 @@ void DabPlusServiceComponentDecoder::processData() {
 
                                 auBuff.insert(auBuff.end(), m_currentSuperFrame.superFrameData.begin()+m_currentSuperFrame.auStarts[i], m_currentSuperFrame.superFrameData.begin() + m_currentSuperFrame.auStarts[i] + m_currentSuperFrame.auLengths[i] - 2); // -2 of length to cut off CRC
                             } else {
-                                std::cout << m_logTag << " SuperFrame AU[" << +i << "] CRC failed, Bitrate: " << +m_subChanBitrate << std::endl;
+                                WLOG_WARNING("msc.audio", "SuperFrame AU[" << +i << "] CRC failed, Bitrate: " << +m_subChanBitrate);
                             }
                         }
 
@@ -309,7 +310,7 @@ void DabPlusServiceComponentDecoder::processData() {
         }
     }
 
-    std::cout << m_logTag << " ProcessData thread stopped" << std::endl;
+    WLOG_DEBUG("msc.audio", "ProcessData thread stopped");
 }
 
 const uint16_t DabPlusServiceComponentDecoder::FIRECODE_TABLE[256] = {
@@ -392,6 +393,6 @@ void DabPlusServiceComponentDecoder::RSDecoder::DecodeSuperframe(uint8_t* sf, si
     }
 
     if(total_corr_count || uncorr_errors) {
-        std::cout << "[RSDecoder] TotalCorrCount: " << +total_corr_count << " UncorrErr: " << +uncorr_errors << std::endl;
+        WLOG_DEBUG("msc.audio", "[RSDecoder] TotalCorrCount: " << +total_corr_count << " UncorrErr: " << +uncorr_errors);
     }
 }

@@ -19,6 +19,7 @@
  */
 
 #include <iostream>
+#include "common/logging.h"
 #include "service/jdabservice.h"
 
 //constexpr char const * JDabService::EBU_SET[16][16];
@@ -37,19 +38,19 @@ JDabService::JDabService(uint32_t freq, uint8_t ecc, uint16_t eid, uint32_t serv
 JDabService::~JDabService() {}
 
 void JDabService::setLinkDabService(std::shared_ptr<DabService> linkedDabSrv) {
-    std::cout << m_logTag << "Linking DABServices..." << std::endl;
+    WLOG_INFO("service", "Linking DABServices...");
     m_linkedDabService = linkedDabSrv;
 
     if(linkedDabSrv->isProgrammeService()) {
         for(const auto& srvComp : linkedDabSrv->getServiceComponents()) {
             switch(srvComp->getServiceComponentType()) {
                 case DabServiceComponent::SERVICECOMPONENTTYPE::MSC_STREAM_AUDIO: {
-                    std::cout << m_logTag << "Registering audiocallback" << std::endl;
+                    WLOG_DEBUG("service", "Registering audiocallback");
                     std::shared_ptr<DabServiceComponentMscStreamAudio> audioComponent = std::static_pointer_cast<DabServiceComponentMscStreamAudio>(srvComp);
                     m_audioDataCb = audioComponent->registerAudioDataCallback(std::bind(&JDabService::audioDataInput, this, std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5, std::placeholders::_6));
 
                     for(const auto& uApp : srvComp->getUserApplications()) {
-                        std::cout << m_logTag << "Registering UserApplication Type: " << +uApp.getUserApplicationType() << ", DSCTy: " << +uApp.getDataServiceComponentType() << std::endl;
+                        WLOG_DEBUG("service", "Registering UserApplication Type: " << +uApp.getUserApplicationType() << ", DSCTy: " << +uApp.getDataServiceComponentType());
                         switch(uApp.getUserApplicationType()) {
                             case registeredtables::USERAPPLICATIONTYPE::DYNAMIC_LABEL: {
                                 m_dlsCallback = uApp.getUserApplicationDecoder()->registerUserapplicationDataCallback(std::bind(&JDabService::dynamicLabelInput, this, std::placeholders::_1));
@@ -102,7 +103,7 @@ void JDabService::audioDataInput(const std::vector<uint8_t>& audioData, int asct
     bool wasDetached = false;
 
     if(m_ascty != ascty || m_audioChannelCount != channels || m_audioSamplingRate != sampleRate || m_audioSbrUsed != sbrUsed || m_audioPsUsed != psUsed) {
-        std::cout << m_logTag << "audioFormatChanged: ASCTY: " << +ascty <<  ", Sampling: " << +sampleRate << " : " << +channels << std::endl;
+        WLOG_INFO("service", "audioFormatChanged: ASCTY: " << +ascty <<  ", Sampling: " << +sampleRate << " : " << +channels);
         m_ascty = ascty;
         m_audioChannelCount = channels;
         m_audioSamplingRate = sampleRate;
@@ -123,7 +124,7 @@ void JDabService::dynamicLabelInput(std::shared_ptr<void> label) {
     m_lastDynamicLabel = std::static_pointer_cast<DabDynamicLabel>(label);
 
     if(m_lastDynamicLabel == nullptr) {
-        std::cout << m_logTag << "SharedPointerCast to DynamicLabel failed!" << std::endl;
+        WLOG_WARNING("service", "SharedPointerCast to DynamicLabel failed!");
         return;
     }
 }
@@ -132,12 +133,12 @@ void JDabService::slideshowInput(std::shared_ptr<void> slideShow) {
     m_lastSlideshow = std::static_pointer_cast<DabSlideshow>(slideShow);
 
     if(m_lastSlideshow == nullptr) {
-        std::cout << m_logTag << "SharedPointerCast to Slideshow failed!" << std::endl;
+        WLOG_WARNING("service", "SharedPointerCast to Slideshow failed!");
         return;
     }
 
     if(m_lastSlideshow->slideshowData.empty()) {
-        std::cout << m_logTag << "Slideshow is empty!" << std::endl;
+        WLOG_WARNING("service", "Slideshow is empty!");
         return;
     }
 }

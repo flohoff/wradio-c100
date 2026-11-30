@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "userapp/dabuserapplication.h"
 
 #include <iostream>
@@ -118,6 +119,6 @@ void DabUserApplication::userApplicationDataInput(const std::vector<uint8_t>& uA
     if(m_userAppDecoder != nullptr) {
         m_userAppDecoder->applicationDataInput(uAppData, dataType);
     } else {
-        std::cout << m_logTag << " No decoder for UserApp: " << +m_userAppType << " ######################################" << std::endl;
+        WLOG_DEBUG("userapp", "No decoder for UserApp: " << +m_userAppType << " ######################################");
     }
 }

@@ -18,6 +18,7 @@
  *
  */
 
+#include "common/logging.h"
 #include "msc/audio/dabservicecomponentmscstreamaudio.h"
 #include "msc/audio/dabmpegservicecomponentdecoder.h"
 
@@ -54,7 +55,7 @@ void DabServiceComponentMscStreamAudio::setAudioServiceComponentType(uint8_t asc
         m_componentDecoder = componentDecoder;
     }
     if(m_ascTy == 0x00) {
-        std::cout << m_logTag << " ############## Creating MPEG component decoder: " << +m_subChanBitrate << std::endl;
+        WLOG_DEBUG("msc.audio", "############## Creating MPEG component decoder: " << +m_subChanBitrate);
         std::shared_ptr<DabMpegServiceComponentDecoder> componentDecoder = std::make_shared<DabMpegServiceComponentDecoder>();
         componentDecoder->setSubchannelBitrate(static_cast<uint16_t>(m_subChanBitrate));
         m_padCallback = componentDecoder->registerPadDataCallback(std::bind(&PadDecoder::padDataInput, &m_padDecoder, std::placeholders::_1));
@@ -71,7 +72,7 @@ void DabServiceComponentMscStreamAudio::addUserApplication(const DabUserApplicat
         }
     }
 
-    std::cout << m_logTag << " ############## Adding UserApplicationType: " << +uApp.getUserApplicationType() << " with DataServiceComponentType: " << +uApp.getDataServiceComponentType() << " for SubChanId: " << std::hex << +m_subChanId << std::dec << std::endl;
+    WLOG_DEBUG("msc.audio", "############## Adding UserApplicationType: " << +uApp.getUserApplicationType() << " with DataServiceComponentType: " << +uApp.getDataServiceComponentType() << " for SubChanId: " << std::hex << +m_subChanId << std::dec);
 
     m_padDecoder.addUserApplication(std::make_shared<DabUserApplication>(uApp));
     m_padDecoder.addUserApplicationDecoder(uApp.getUserApplicationDecoder());

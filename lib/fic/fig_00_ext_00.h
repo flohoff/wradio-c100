@@ -95,7 +95,6 @@ private:
     void parseFigData(const std::vector<uint8_t>& figData);
 
 private:
-    const std::string m_logTag = {"[Fig_00_Ext_00]"};
 
     uint16_t m_EnsembleId = 0x00;
     Fig_00_Ext_00::CHANGE_FLAG m_ChangeFlag = CHANGE_FLAG::CHANGE_FLAG_UNKNOWN;

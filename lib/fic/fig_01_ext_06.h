@@ -54,7 +54,6 @@ private:
     void parseFigData(const std::vector<uint8_t>& figData);
 
 private:
-    const std::string m_logTag = {"[Fig_01_Ext_06]"};
 
     bool m_isProgramme;
     uint32_t m_serviceId;
