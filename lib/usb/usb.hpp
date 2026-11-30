@@ -53,30 +53,49 @@ class USB {
 
 class USB::Device {
 	private:
+		static const int INTERFACE=0;
+
 		libusb_device_handle		*handle;
-	public:
 
-	Device(struct libusb_device *dev) {
-		int r=libusb_open(dev, &handle);
-
-		if (r) {
+		static std::string error(const char *action, struct libusb_device *dev, int r) {
 			char node[32];
 			snprintf(node, sizeof(node), "/dev/bus/usb/%03u/%03u",
 					libusb_get_bus_number(dev),
 					libusb_get_device_address(dev));
 
-			std::string msg=std::string("Unable to open ") + node
+			std::string msg=std::string("Unable to ") + action + " " + node
 				+ ": " + libusb_strerror((libusb_error)r);
 			if (r == LIBUSB_ERROR_ACCESS)
 				msg+=" - need write access, check udev rules";
+			if (r == LIBUSB_ERROR_BUSY)
+				msg+=" - in use by another program or driver";
 
-			throw std::runtime_error(msg);
+			return msg;
+		}
+	public:
+
+	Device(struct libusb_device *dev) {
+		int r=libusb_open(dev, &handle);
+		if (r)
+			throw std::runtime_error(error("open", dev, r));
+
+		/* Not supported everywhere - claiming reports a bound driver */
+		libusb_set_auto_detach_kernel_driver(handle, 1);
+
+		r=libusb_claim_interface(handle, INTERFACE);
+		if (r) {
+			libusb_close(handle);
+			throw std::runtime_error(error("claim", dev, r));
 		}
 	}
 
 	~Device() {
+		libusb_release_interface(handle, INTERFACE);
 		libusb_close(handle);
 	}
+
+	Device(const Device &)=delete;
+	Device &operator=(const Device &)=delete;
 
 	int bulk(int endpoint, std::vector<uint8_t> &buffer, unsigned int timeout) {
 		int transferred;
