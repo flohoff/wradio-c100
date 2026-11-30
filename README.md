@@ -46,6 +46,10 @@ You will need
     cmake .
     make
 
+Run the unit tests with
+
+    make test
+
 
 TODO
 ====

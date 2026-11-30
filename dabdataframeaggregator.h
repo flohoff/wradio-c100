@@ -72,6 +72,23 @@ class DabDataFrameAggregator {
 			}
 #endif
 
+			/* Header, optional extension field and CRC have to fit */
+			size_t minsize=4;
+			if (dataframe->size() >= minsize && dataframe->dg_has_extension())
+				minsize+=2;
+
+			if (dataframe->size() < minsize) {
+				std::cout << "dataFrameAggregator: Data group too short - dropping frame"
+					<< std::endl;
+				return false;
+			}
+
+			if (dataframe->dg_has_crc() && !dataframe->dg_crc_correct()) {
+				std::cout << "dataFrameAggregator: Data group CRC error - dropping frame"
+					<< std::endl;
+				return false;
+			}
+
 			return true;
 		}
 

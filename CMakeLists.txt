@@ -98,3 +98,8 @@ add_executable(wradio wradio.cpp raontunerinput.cpp dabensemble.cpp ficparser.cp
 	)
 include_directories(${LIBUSB_INCLUDE_DIRS})
 target_link_libraries(wradio ${LIBUSB_LIBRARIES})
+
+enable_testing()
+add_executable(dataframeaggregator_test tests/dataframeaggregator_test.cpp dabdatapkt.cpp)
+target_include_directories(dataframeaggregator_test PRIVATE ${CMAKE_SOURCE_DIR})
+add_test(NAME dataframeaggregator COMMAND dataframeaggregator_test)
