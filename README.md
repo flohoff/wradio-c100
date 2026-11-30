@@ -40,6 +40,7 @@ on the RTCM frames to an NTRIP Caster or a unix socket, if enabled.
 Outputs are off by default and set by command line, the rest is hardcoded.
 
     ./wradio-sapos --ntrip [-s address] [-p port] [-m mount]
+    ./wradio-sapos -d 1 --ntrip [-s address] [-p port] [-m mount]
     ./wradio-sapos -u /path/to/socket
     ./wradio-sapos -d 1 -u /path/to/socket
 
