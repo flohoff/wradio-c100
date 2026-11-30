@@ -3,6 +3,7 @@ find_package(Threads REQUIRED)
 add_library(wradio STATIC
 	common/logging.cpp
 	ensemble/dabensemble.cpp
+	fic/ewslocation.cpp
 	fic/ficparser.cpp
 	fic/fig_00_ext_00.cpp
 	fic/fig_00_ext_01.cpp

@@ -19,6 +19,7 @@
  */
 
 #include "common/logging.h"
+#include "fic/ewslocation.h"
 #include "ensemble/dabensemble.h"
 
 #include <functional>
@@ -247,6 +248,14 @@ void DabEnsemble::fig00_15_input(const Fig_00_Ext_15& fig15) {
         m_ewsAlerts.clear();
     } else if(m_ewsAlerts.insert(fig15.toString()).second) {
         WLOG_INFO("ensemble", "EWS alert: " << fig15.toString());
+        for(const auto& code : fig15.getLocations()) {
+            ews::BoundingBox box;
+            if(ews::boundingBox(code, box)) {
+                WLOG_INFO("ensemble", "EWS area " << code << ": " << ews::toString(box));
+            } else {
+                WLOG_INFO("ensemble", "EWS area " << code << ": invalid");
+            }
+        }
     }
 }
 
