@@ -56,7 +56,8 @@ bool DabDataFec::packetsProcessFec(void ) {
 				continue;
 
 			int poff=fec_pkt_num*FEC_PKT_BYTES;
-			for(int i=0;i<FEC_PKT_BYTES;i++)
+			/* The last packet ends with padding behind the parity table */
+			for(int i=0;i<FEC_PKT_BYTES && poff+i<FEC_ROWS*FEC_COLUMNS;i++)
 				rstable[(poff+i) % FEC_ROWS][FEC_DATA_COLUMNS + (poff+i) / FEC_ROWS]=pbuf[FEC_PKT_HDR_LENGTH+i];
 
 			fecpkts++;

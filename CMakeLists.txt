@@ -120,3 +120,12 @@ add_executable(packetdedupe_test tests/packetdedupe_test.cpp
 	thirdparty/fec/encode_rs_char.c)
 target_include_directories(packetdedupe_test PRIVATE ${CMAKE_SOURCE_DIR})
 add_test(NAME packetdedupe COMMAND packetdedupe_test)
+
+add_executable(datafec_test tests/datafec_test.cpp
+	dabdatapkt.cpp
+	dabdatafec.cpp
+	thirdparty/fec/init_rs_char.c
+	thirdparty/fec/decode_rs_char.c
+	thirdparty/fec/encode_rs_char.c)
+target_include_directories(datafec_test PRIVATE ${CMAKE_SOURCE_DIR})
+add_test(NAME datafec COMMAND datafec_test)
