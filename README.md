@@ -2,10 +2,25 @@
 This repository contains code for the wRadio C100 DAB USB Radios 
 being sold cheap on Amazon, Ebay etc as "Android Only".
 
-It implements most of the DAB(+) Stack to enable receiving the
-"PPP-RTK-AdV" Packet Data Stream containing SSRZ correction data.
+It implements most of the DAB(+) Stack as a library for DAB(+) applications.
 
-If you run this the code will initialize the wRadio USB DAB Receiver,
+* `lib/` - the library `libwradio`
+    * `usb/`, `tuner/` - USB access and receiver chip
+    * `fic/`, `ensemble/`, `service/` - FIC decoding and service information
+    * `msc/` - service components, `packet/` data and `audio/`
+    * `userapp/` - PAD, MOT, slideshow, dynamic label
+    * `common/` - shared helpers
+* `apps/sapos/` - the application `wradio-sapos`, receiving the "PPP-RTK-AdV"
+  Packet Data Stream containing SSRZ correction data
+    * `rtcm/` - RTCM framing
+    * `output/` - NTRIP and unix socket output
+* `tests/` - unit tests
+
+For an own application add it below `apps/`, link against `wradio` and pass a
+`DabPacketDataService` to the tuner, see `apps/sapos/wradio-sapos.cpp`.
+Include library headers relative to `lib/`, e.g. `tuner/raontunerinput.h`.
+
+If you run `wradio-sapos` it will initialize the wRadio USB DAB Receiver,
 tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
@@ -14,8 +29,8 @@ on the RTCM frames to an NTRIP Caster on localhost.
 
 NTRIP settings can be set by command line, the rest is hardcoded.
 
-    ./wradio [-s address] [-p port] [-m mount]
-    ./wradio -u /path/to/socket
+    ./wradio-sapos [-s address] [-p port] [-m mount]
+    ./wradio-sapos -u /path/to/socket
 
 `-u` sends raw RTCM frames to a listening unix stream socket instead of NTRIP.
 
@@ -45,6 +60,8 @@ You will need
     apt-get install libusb-1.0.0-dev cmake build-essentials
     cmake .
     make
+
+The application is built as `./wradio-sapos`.
 
 Run the unit tests with
 

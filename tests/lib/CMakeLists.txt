@@ -1,0 +1,6 @@
+foreach(name dataframeaggregator packetdedupe datafec)
+	add_executable(${name}_test ${name}_test.cpp)
+	target_include_directories(${name}_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+	target_link_libraries(${name}_test wradio)
+	add_test(NAME ${name} COMMAND ${name}_test)
+endforeach()
