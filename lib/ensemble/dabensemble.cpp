@@ -215,7 +215,7 @@ void DabEnsemble::fig00_00_input(const Fig_00_Ext_00& fig00) {
         WLOG_DEBUG("ensemble", "FIG 00 Ext 00 CifCntNext: " << +m_cifCntHighNext << ":" << +m_cifCntLowNext);
     }
 
-    m_cifCntHighNext = static_cast<uint8_t>((m_cifCntLowNext >= 246) ? ((m_cifCntHigh+1) % 20) : m_cifCntHigh);
+    m_cifCntHighNext = static_cast<uint8_t>((m_cifCntLow >= 246) ? ((m_cifCntHigh+1) % 20) : m_cifCntHigh);
     m_cifCntLowNext = static_cast<uint8_t>((m_cifCntLow + 4) % 250);
 
     if(fig00.getChangeFlag() != Fig_00_Ext_00::NO_CHANGE) {
