@@ -25,11 +25,11 @@ tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
 It will apply FEC (Forward Error Correction) on packets received, and pass
-on the RTCM frames to an NTRIP Caster on localhost. 
+on the RTCM frames to an NTRIP Caster or a unix socket, if enabled.
 
-NTRIP settings can be set by command line, the rest is hardcoded.
+Outputs are off by default and set by command line, the rest is hardcoded.
 
-    ./wradio-sapos [-s address] [-p port] [-m mount]
+    ./wradio-sapos --ntrip [-s address] [-p port] [-m mount]
     ./wradio-sapos -u /path/to/socket
 
 `-u` sends raw RTCM frames to a listening unix stream socket instead of NTRIP.
@@ -39,7 +39,7 @@ Fixed settings and NTRIP defaults:
     * Channel 5c (178.352MHz)
     * Ensemble 0x10bc
     * Service ID 0xe0d210bc (PPP-RTK-AdV)
-    * NTRIP Caster on Localhost Port 2101
+    * NTRIP Caster on Localhost Port 2101 (with `--ntrip`)
     * Mountpoint ZZ-DAB-SSRZ
 
 The origin of this code is https://github.com/hradio/omri-usb.git which is 

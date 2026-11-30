@@ -14,6 +14,8 @@ void RtcmConsumer::dataFrameInput(std::shared_ptr<DabDataFrame> frame) {
 
   WLOG_TRACE("rtcm", "Total RTCM Frame buffer" << std::endl << m_rtcm);
 
-  while (std::shared_ptr<RtcmFrame> sub = m_rtcm.nextFrame())
-    m_sink->pushRtcm(sub);
+  while (std::shared_ptr<RtcmFrame> sub = m_rtcm.nextFrame()) {
+    if (m_sink)
+      m_sink->pushRtcm(sub);
+  }
 }

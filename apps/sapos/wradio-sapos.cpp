@@ -27,6 +27,7 @@ static const std::set<std::string> logComponents{
 
 static void usage(std::ostream &os, const char *name) {
   os << "Usage: " << name << " [options]\n"
+     << "  -n, --ntrip             Send to an NTRIP caster (default off)\n"
      << "  -s, --server <address>  NTRIP server address (default 127.0.0.1)\n"
      << "  -p, --port <port>       NTRIP server port (default 2101)\n"
      << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
@@ -47,11 +48,13 @@ int main(int argc, char *argv[]) {
   std::string mount{"ZZ-DAB-SSRZ"};
 
   std::string unixPath;
+  bool ntrip = false;
   bool ntripOption = false;
   wradio::LogLevel logLevel = wradio::LogLevel::Info;
   std::set<std::string> traceComponents;
 
-  const struct option options[] = {{"server", required_argument, nullptr, 's'},
+  const struct option options[] = {{"ntrip", no_argument, nullptr, 'n'},
+                                   {"server", required_argument, nullptr, 's'},
                                    {"port", required_argument, nullptr, 'p'},
                                    {"mount", required_argument, nullptr, 'm'},
                                    {"unix", required_argument, nullptr, 'u'},
@@ -61,9 +64,12 @@ int main(int argc, char *argv[]) {
                                    {"help", no_argument, nullptr, 'h'},
                                    {nullptr, 0, nullptr, 0}};
   int opt;
-  while ((opt = getopt_long(argc, argv, "s:p:m:u:qvt:h", options, nullptr)) !=
+  while ((opt = getopt_long(argc, argv, "ns:p:m:u:qvt:h", options, nullptr)) !=
          -1) {
     switch (opt) {
+    case 'n':
+      ntrip = true;
+      break;
     case 's':
       server = optarg;
       ntripOption = true;
@@ -106,8 +112,13 @@ int main(int argc, char *argv[]) {
     }
   }
 
-  if (!unixPath.empty() && ntripOption) {
+  if (!unixPath.empty() && (ntrip || ntripOption)) {
     std::cerr << "--unix can't be combined with NTRIP options" << std::endl;
+    return EXIT_FAILURE;
+  }
+
+  if (ntripOption && !ntrip) {
+    std::cerr << "NTRIP settings need --ntrip" << std::endl;
     return EXIT_FAILURE;
   }
 
@@ -147,10 +158,12 @@ int main(int argc, char *argv[]) {
   }
 
   std::unique_ptr<RtcmSink> sink;
-  if (unixPath.empty())
+  if (ntrip)
     sink.reset(new ntripServer(server, port, "flo", "flo", mount));
-  else
+  else if (!unixPath.empty())
     sink.reset(new UnixSocketSink(unixPath));
+  else
+    WLOG_WARNING("app", "No output enabled, see --ntrip and --unix");
 
   auto consumer = std::make_shared<RtcmConsumer>(std::move(sink));
 

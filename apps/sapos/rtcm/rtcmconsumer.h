@@ -7,7 +7,7 @@
 #include "rtcm/rtcmframe.h"
 #include "rtcm/rtcmsink.h"
 
-// Extracts RTCM frames from data groups and passes them to a sink
+// Extracts RTCM frames from data groups and passes them to an optional sink
 class RtcmConsumer {
 public:
   explicit RtcmConsumer(std::unique_ptr<RtcmSink> sink);
