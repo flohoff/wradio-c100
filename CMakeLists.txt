@@ -129,3 +129,7 @@ add_executable(datafec_test tests/datafec_test.cpp
 	thirdparty/fec/encode_rs_char.c)
 target_include_directories(datafec_test PRIVATE ${CMAKE_SOURCE_DIR})
 add_test(NAME datafec COMMAND datafec_test)
+
+add_executable(rtcm_test tests/rtcm_test.cpp crc24q.c)
+target_include_directories(rtcm_test PRIVATE ${CMAKE_SOURCE_DIR})
+add_test(NAME rtcm COMMAND rtcm_test)

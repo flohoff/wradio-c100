@@ -23,23 +23,7 @@ void JDabPPPRTKService::dataFrameInput(std::shared_ptr<DabDataFrame> frame) {
 		<< std::endl;
 #endif
 
-	while(42) {
-		/* We lost sync - preamble not in buffer */
-		if (!rtcm.preamble()) {
-			std::cout << "Error - RTCM preamble missing " << std::endl << rtcm << std::endl;
-			rtcm.clear();
-			break;
-		}
-
-		if (!rtcm.complete())
-			break;
-
-		std::shared_ptr<RtcmFrame> sub=rtcm.firstframe();
-
-		if (!rtcm.preamble()) {
-
-		}
-
+	while(std::shared_ptr<RtcmFrame> sub=rtcm.nextFrame()) {
 		if (m_sink)
 			m_sink->pushRtcm(sub);
 	}
