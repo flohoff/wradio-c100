@@ -1,4 +1,5 @@
 #include <chrono>
+#include <csignal>
 #include <cstdlib>
 #include <getopt.h>
 #include <iostream>
@@ -17,13 +18,54 @@
 #include "output/unixsocketsink.h"
 #include "rtcm/rtcmconsumer.h"
 #include "service/dabpacketdataservice.h"
-#include "tuner/raontunerinput.h"
-#include "usb/usb.hpp"
+#include "tuner/receivers.h"
 
 static const std::set<std::string> logComponents{
     "app",     "ensemble",   "fic",   "msc",    "msc.audio",
     "msc.fec", "msc.packet", "ntrip", "rtcm",   "service",
     "socket",  "tuner",      "usb",   "userapp"};
+
+static volatile std::sig_atomic_t terminate = 0;
+
+static void onSignal(int) { terminate = 1; }
+
+// A second signal terminates immediately
+static void catchSignals() {
+  struct sigaction action{};
+  action.sa_handler = onSignal;
+  action.sa_flags = SA_RESETHAND;
+  sigaction(SIGINT, &action, nullptr);
+  sigaction(SIGTERM, &action, nullptr);
+}
+
+// Opens the first receiver, nullptr if there is none or on termination
+static std::unique_ptr<DabUsbTunerInput> openTuner() {
+  bool retry = false;
+  while (!terminate) {
+    try {
+      const auto receivers = wradio::findReceivers();
+      for (const auto &receiver : receivers)
+        WLOG_INFO("app", "Found " << receiver.name() << " at "
+                                  << receiver.location()
+                                  << ", radios: " << receiver.radioCount());
+      if (!receivers.empty())
+        return receivers.front().openRadio();
+
+      // Keep waiting if it vanishes while retrying, e.g. replug
+      if (!retry) {
+        WLOG_ERROR("app", "Unable to find a supported receiver");
+        return nullptr;
+      }
+    } catch (const std::runtime_error &e) {
+      WLOG_WARNING("app", e.what() << " - retrying");
+      retry = true;
+    }
+
+    for (int i = 0; i < 50 && !terminate; i++)
+      std::this_thread::sleep_for(std::chrono::milliseconds(100));
+  }
+  return nullptr;
+}
 
 static void usage(std::ostream &os, const char *name) {
   os << "Usage: " << name << " [options]\n"
@@ -129,31 +171,13 @@ int main(int argc, char *argv[]) {
 
   wradio::setLogger(std::make_shared<StderrLogger>(logLevel, traceComponents));
 
-  USB usb;
-  std::shared_ptr<USB::Device> usbdev;
+  catchSignals();
+  auto tuner = openTuner();
+  if (!tuner)
+    return terminate ? 0 : EXIT_FAILURE;
 
-  bool retry = false;
-  while (usbdev == nullptr) {
-    try {
-      usbdev = usb.device_by_vendprod(0x16c0, 0x05dc);
-
-      // Keep waiting if it vanishes while retrying, e.g. replug
-      if (usbdev == nullptr && !retry) {
-        WLOG_ERROR("app", "Unable to find usb device");
-        exit(-1);
-      }
-    } catch (const std::runtime_error &e) {
-      WLOG_WARNING("app", e.what() << " - retrying");
-      retry = true;
-    }
-
-    if (usbdev == nullptr)
-      std::this_thread::sleep_for(std::chrono::seconds(5));
-  }
-
-  RaonTunerInput tuner(usbdev);
-  while (!tuner.isInitialized()) {
-    tuner.initialize();
+  while (!tuner->isInitialized() && !tuner->hasFailed() && !terminate) {
+    tuner->initialize();
     std::this_thread::sleep_for(std::chrono::milliseconds(500));
   }
 
@@ -177,10 +201,18 @@ int main(int argc, char *argv[]) {
         consumer->dataFrameInput(frame);
       });
 
-  tuner.startService(jdab);
+  tuner->startService(jdab);
 
-  // tuner.startServiceScan();
+  // tuner->startServiceScan();
 
-  while (42)
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+  while (!terminate && !tuner->hasFailed())
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+
+  const bool failed = tuner->hasFailed();
+  if (failed)
+    WLOG_ERROR("app", "Receiver failed");
+
+  // Stops the receiver
+  tuner.reset();
+  return failed ? EXIT_FAILURE : 0;
 }

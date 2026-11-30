@@ -26,7 +26,7 @@ constexpr uint16_t FicParser::CRC_CCITT_TABLE[];
 
 //calling inherited constructor with FIC_ID
 FicParser::FicParser() {
-    m_fibProcessThreadRunning = false;
+    m_fibProcessThreadRunning = true;
 
     m_fibProcessorThread = std::thread(&FicParser::processFib, this);
 }
@@ -69,8 +69,6 @@ void FicParser::call(const std::vector<uint8_t> &data) {
 }
 
 void FicParser::processFib() {
-    m_fibProcessThreadRunning = true;
-
     while (m_fibProcessThreadRunning) {
         std::vector<uint8_t> fibData;
         if(m_fibDataQueue.tryPop(fibData, std::chrono::milliseconds(24))) {

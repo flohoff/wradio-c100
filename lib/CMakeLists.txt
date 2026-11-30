@@ -46,6 +46,8 @@ add_library(wradio STATIC
 	service/dabservice.cpp
 	service/jdabservice.cpp
 	tuner/raontunerinput.cpp
+	tuner/receivers.cpp
+	tuner/sc2tunerinput.cpp
 	userapp/dabmotuserapplicationdecoder.cpp
 	userapp/dabuserapplication.cpp
 	userapp/dabuserapplicationdecoder.cpp

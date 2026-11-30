@@ -5,7 +5,7 @@ being sold cheap on Amazon, Ebay etc as "Android Only".
 It implements most of the DAB(+) Stack as a library for DAB(+) applications.
 
 * `lib/` - the library `libwradio`
-    * `usb/`, `tuner/` - USB access and receiver chip
+    * `usb/`, `tuner/` - USB access, receiver discovery and drivers
     * `fic/`, `ensemble/`, `service/` - FIC decoding and service information
     * `msc/` - service components, `packet/` data and `audio/`
     * `userapp/` - PAD, MOT, slideshow, dynamic label
@@ -18,9 +18,19 @@ It implements most of the DAB(+) Stack as a library for DAB(+) applications.
 
 For an own application add it below `apps/`, link against `wradio` and pass a
 `DabPacketDataService` to the tuner, see `apps/sapos/wradio-sapos.cpp`.
-Include library headers relative to `lib/`, e.g. `tuner/raontunerinput.h`.
+Include library headers relative to `lib/`, e.g. `tuner/receivers.h`.
 
-If you run `wradio-sapos` it will initialize the wRadio USB DAB Receiver,
+`wradio::findReceivers()` returns the connected receivers (wRadio C100 or
+YHX SC2) with their number of radios, `openRadio()` returns the tuner:
+
+    auto receivers = wradio::findReceivers();
+    auto tuner = receivers.at(0).openRadio();
+    tuner->startService(service);
+
+Destroy the tuner before exit to stop the receiver.
+Frequencies are passed in Hz, despite parameter names.
+
+If you run `wradio-sapos` it will initialize the first supported receiver,
 tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
@@ -58,7 +68,7 @@ class into the Receiver Code.
 YHX SC2 V1.0
 ------------
 
-Dual WRadio C100 receiver (PCB marking). **Not yet supported.**
+Dual WRadio C100 receiver (PCB marking). Supported with **one radio** only.
 
 * USB ID `16c0:05dc`, same as the single receiver
 * A controller handles the chips, no register access

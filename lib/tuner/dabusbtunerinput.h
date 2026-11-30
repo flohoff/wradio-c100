@@ -38,5 +38,8 @@ public:
     virtual void stopAllRunningServices() = 0;
 
     virtual std::string getDeviceName() const = 0;
+
+    // The device stopped working
+    virtual bool hasFailed() const { return false; }
 };
 #endif //DABUSBTUNERINPUT_H
