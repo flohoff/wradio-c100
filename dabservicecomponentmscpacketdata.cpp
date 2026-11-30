@@ -152,6 +152,16 @@ void DabServiceComponentMscPacketData::packetDeduplicate(std::shared_ptr<DabData
 #endif
 	}
 
+	/* No further repair after FEC - drop packets which are still broken */
+	if (pkt->fec_handled() && !pkt->crc_correct()) {
+#ifdef DEBUG_PKTDEDUPE
+		std::cout << "packetDeduplicate: Dropping packet " << pkt->seq()
+			<< " bad CRC after FEC"
+			<< std::endl;
+#endif
+		return;
+	}
+
 	if (plugged) {
 		/* We wait for FEC packets */
 		if (!pkt->fec_handled()) {

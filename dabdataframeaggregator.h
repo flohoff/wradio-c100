@@ -49,32 +49,13 @@ class DabDataFrameAggregator {
 			return ((continuity_last+1)&0x3);
 		}
 
-		/* When called we assume the first packet in the list
-		 *
-		 * to have pkt->frame_first() == true, and the last packet
-		 * to have pkt->frame_last() == true
-		 *
-		 * if this is not the case we simply drop the frame.
-		 */
 		bool aggregate(void ) {
-			uint8_t		cont=pkts[0]->continuity();
-
-			if (!pkts[0]->frame_first() && !pkts[0]->frame_oneandonly()) {
-				std::cerr << "First packet in aggregator not marked as first" << std::endl;
-				int i=0;
-				for (auto &pkt : pkts) {
-					std::cout << "Packet " << i++ << std::endl << *pkt << std::endl;
-				}
-
-				return false;
-			}
-
 			// FIXME We want to check last packet to contain ->frame_last() == true
 
 			dataframe=std::make_shared<DabDataFrame>(DabDataFrame());
 
 			for (auto &pkt : pkts) {
-				// FIXME We want to check CRC and frame continuity and drop frame
+				// CRC and continuity are checked before
 				dataframe->append(pkt);
 			}
 
@@ -110,12 +91,19 @@ class DabDataFrameAggregator {
 				<< " FirstLast " << (int) pkt->frame_firstlast()
 				<< std::endl;
 #endif
-			continuity_last=pkt->continuity();
-
 			if (pkt->frame_first() || pkt->frame_oneandonly()) {
 				pkts.clear();
+			} else if (pkts.empty()) {
+				/* Wait for the start of a frame */
+				return false;
+			} else if (pkt->continuity() != continuity_expected()) {
+				std::cout << "dataFrameAggregator: Continuity gap - dropping frame"
+					<< std::endl;
+				pkts.clear();
+				return false;
 			}
 
+			continuity_last=pkt->continuity();
 			pkts.push_back(pkt);
 
 			if (pkt->frame_last() || pkt->frame_oneandonly()) {
