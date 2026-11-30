@@ -107,6 +107,50 @@ void testLastParityUsed() {
   }
 }
 
+// Parity error patterns which make the decoder claim more than MAX_ERRORS
+struct Miscorrection {
+  int count;
+  uint8_t parity[FEC_COLUMNS];
+};
+
+const Miscorrection MISCORRECTIONS[] = {
+    {9,
+     {0x90, 0x76, 0xcc, 0x44, 0xdf, 0x46, 0xae, 0x93, 0x9a, 0x7c, 0x23, 0x5e,
+      0x9c, 0x4c, 0xd2, 0x53}},
+    // more than the 10 positions which fit the former buffer
+    {11,
+     {0x54, 0xad, 0x45, 0x7a, 0x1b, 0xa5, 0xdc, 0xf3, 0xe9, 0x77, 0x07, 0x09,
+      0x99, 0xb8, 0x66, 0x80}},
+};
+
+// Make sure the patterns still trigger the decoder as intended
+void testMiscorrectionPatterns() {
+  void *rs = init_rs_char(8, 0x11d, 0, 1, FEC_COLUMNS, 0);
+  for (const auto &m : MISCORRECTIONS) {
+    uint8_t row[FEC_DATA_COLUMNS + FEC_COLUMNS] = {};
+    std::copy(m.parity, m.parity + FEC_COLUMNS, row + FEC_DATA_COLUMNS);
+    int pos[FEC_COLUMNS];
+    CHECK(decode_rs_char(rs, row, pos, 0) == m.count);
+  }
+  free_rs_char(rs);
+}
+
+// Such a row must be treated as uncorrectable, others are still repaired
+void testMiscorrectionRejected() {
+  for (const auto &m : MISCORRECTIONS) {
+    for (int row = 0; row < FEC_ROWS; row++) {
+      std::vector<Bytes> p = frame();
+      for (int col = 0; col < FEC_COLUMNS; col++) {
+        int o = col * FEC_ROWS + row;
+        p[FRAME_PKTS + o / FEC_PKT_BYTES]
+         [FEC_PKT_HDR_LENGTH + o % FEC_PKT_BYTES] ^= m.parity[col];
+      }
+      corruptRow(p, (row + 1) % FEC_ROWS, 1);
+      CHECK(restored(decode(p), frame()));
+    }
+  }
+}
+
 } // namespace
 
 int main() {
@@ -116,5 +160,7 @@ int main() {
   testUncorrectableRow();
   testPaddingIgnored();
   testLastParityUsed();
+  testMiscorrectionPatterns();
+  testMiscorrectionRejected();
   return testResult();
 }

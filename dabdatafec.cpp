@@ -101,8 +101,17 @@ bool DabDataFec::packetsProcessFec(void ) {
 	//std::cout << FECHexdump(rstable, FEC_ROWS*(FEC_COLUMNS+FEC_DATA_COLUMNS)) << std::endl;
 #endif
 	for(unsigned int r=0;r<FEC_ROWS;r++) {
-		int corr_pos[10];
-		int corr_count=decode_rs_char(rs_handle, rstable[r], corr_pos, 0);
+		/* The decoder may return up to one position per parity byte */
+		int corr_pos[FEC_COLUMNS];
+		uint8_t row[FEC_DATA_COLUMNS+FEC_COLUMNS];
+		std::memcpy(row, rstable[r], sizeof(row));
+		int corr_count=decode_rs_char(rs_handle, row, corr_pos, 0);
+
+		/* More than half of that is a miscorrection - discard it */
+		if (corr_count > FEC_COLUMNS/2)
+			corr_count=-1;
+		else
+			std::memcpy(rstable[r], row, sizeof(row));
 
 		if (corr_count < 0)
 			std::cout << "packetsProcessFec: Uncorrectable errors in row " << r << " " << corr_count << " errors in FEC" << std::endl;
