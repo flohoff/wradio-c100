@@ -10,7 +10,7 @@
 namespace wradio {
 
 std::string Receiver::name() const {
-  return m_type == Type::C100 ? "wRadio C100" : "YHX SC2";
+  return m_type == Type::C100_SINGLE ? "wRadio C100 single" : "YHX SC2";
 }
 
 std::string Receiver::location() const {
@@ -24,7 +24,7 @@ std::unique_ptr<DabUsbTunerInput> Receiver::openRadio(int index) const {
     throw std::runtime_error("No such radio");
 
   auto device = std::make_shared<USB::Device>(m_usb.device.get());
-  if (m_type == Type::C100)
+  if (m_type == Type::C100_SINGLE)
     return std::unique_ptr<DabUsbTunerInput>(new RaonTunerInput(device));
   return std::unique_ptr<DabUsbTunerInput>(new Sc2TunerInput(device));
 }
@@ -36,7 +36,7 @@ std::vector<Receiver> findReceivers() {
   // Both share the ID, they differ in the number of endpoints
   for (const auto &info : usb.list(0x16c0, 0x05dc)) {
     if (info.endpoints == 2)
-      receivers.emplace_back(Receiver::Type::C100, info);
+      receivers.emplace_back(Receiver::Type::C100_SINGLE, info);
     else if (info.endpoints == 3)
       receivers.emplace_back(Receiver::Type::YHX_SC2, info);
     else

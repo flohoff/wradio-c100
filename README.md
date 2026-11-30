@@ -20,7 +20,7 @@ For an own application add it below `apps/`, link against `wradio` and pass a
 `DabPacketDataService` to the tuner, see `apps/sapos/wradio-sapos.cpp`.
 Include library headers relative to `lib/`, e.g. `tuner/receivers.h`.
 
-`wradio::findReceivers()` returns the connected receivers (wRadio C100 or
+`wradio::findReceivers()` returns the connected receivers (single wRadio C100 or
 YHX SC2) with their number of radios, `openRadio()` returns the tuner:
 
     auto receivers = wradio::findReceivers();

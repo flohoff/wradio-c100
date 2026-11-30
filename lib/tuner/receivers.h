@@ -13,7 +13,7 @@ namespace wradio {
 // A supported USB receiver
 class Receiver {
 public:
-  enum class Type { C100, YHX_SC2 };
+  enum class Type { C100_SINGLE, YHX_SC2 };
 
   Receiver(Type type, USB::Info usb) : m_type{type}, m_usb{std::move(usb)} {}
 
