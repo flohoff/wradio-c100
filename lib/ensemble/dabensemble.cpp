@@ -51,6 +51,8 @@ void DabEnsemble::reset() {
     m_cifCntLowNext = 0x00;
     m_announcementsSupported = false;
     m_ensembleEcc = 0xFF;
+    m_ewsAlerts.clear();
+    m_ewsSupported = false;
 
     m_labelCharset = 0x00;
     m_ensembleLabel = "";
@@ -128,6 +130,9 @@ void DabEnsemble::registerCbs() {
     m_00Ptr = m_ficPtr.get()->registerFig_00_00_Callback(std::bind(&DabEnsemble::fig00_00_input, this, std::placeholders::_1));
 
     m_010Ptr = m_ficPtr->registerFig_00_10_Callback(std::bind(&DabEnsemble::fig00_10_input, this, std::placeholders::_1));
+
+    //Emergency Warning System
+    m_015Ptr = m_ficPtr->registerFig_00_15_Callback(std::bind(&DabEnsemble::fig00_15_input, this, std::placeholders::_1));
 
     //ServiceFollowing
     m_06Ptr = m_ficPtr.get()->registerFig_00_06_Callback(std::bind(&DabEnsemble::fig00_06_input, this, std::placeholders::_1));
@@ -226,6 +231,23 @@ void DabEnsemble::fig00_00_input(const Fig_00_Ext_00& fig00) {
     }
 
     m_isInitializing = false;
+}
+
+void DabEnsemble::fig00_15_input(const Fig_00_Ext_15& fig15) {
+    if(!fig15.isValid()) {
+        WLOG_DEBUG("ensemble", "Invalid FIG 0/15");
+        return;
+    }
+    if(!m_ewsSupported) {
+        m_ewsSupported = true;
+        WLOG_INFO("ensemble", "Ensemble participates in Emergency Warning System");
+    }
+    // Alerts are repeated, log each one once
+    if(fig15.isHeartbeat()) {
+        m_ewsAlerts.clear();
+    } else if(m_ewsAlerts.insert(fig15.toString()).second) {
+        WLOG_INFO("ensemble", "EWS alert: " << fig15.toString());
+    }
 }
 
 void DabEnsemble::fig00_01_input(const Fig_00_Ext_01& fig01) {

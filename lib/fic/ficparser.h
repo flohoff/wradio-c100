@@ -41,6 +41,7 @@
 #include "fic/fig_00_ext_10.h"
 #include "fic/fig_00_ext_13.h"
 #include "fic/fig_00_ext_14.h"
+#include "fic/fig_00_ext_15.h"
 #include "fic/fig_00_ext_17.h"
 #include "fic/fig_00_ext_18.h"
 #include "fic/fig_00_ext_19.h"
@@ -76,6 +77,7 @@ public:
 
     using Fig_00_13_Callback = std::function<void(const Fig_00_Ext_13&)>;
     using Fig_00_14_Callback = std::function<void(const Fig_00_Ext_14&)>;
+    using Fig_00_15_Callback = std::function<void(const Fig_00_Ext_15&)>;
     using Fig_00_17_Callback = std::function<void(const Fig_00_Ext_17&)>;
     using Fig_00_18_Callback = std::function<void(const Fig_00_Ext_18&)>;
     using Fig_00_19_Callback = std::function<void(const Fig_00_Ext_19&)>;
@@ -115,6 +117,7 @@ public:
     std::shared_ptr<Fig_00_10_Callback> registerFig_00_10_Callback(Fig_00_10_Callback cb);
     std::shared_ptr<Fig_00_13_Callback> registerFig_00_13_Callback(Fig_00_13_Callback cb);
     std::shared_ptr<Fig_00_14_Callback> registerFig_00_14_Callback(Fig_00_14_Callback cb);
+    std::shared_ptr<Fig_00_15_Callback> registerFig_00_15_Callback(Fig_00_15_Callback cb);
     std::shared_ptr<Fig_00_17_Callback> registerFig_00_17_Callback(Fig_00_17_Callback cb);
     std::shared_ptr<Fig_00_18_Callback> registerFig_00_18_Callback(Fig_00_18_Callback cb);
     std::shared_ptr<Fig_00_19_Callback> registerFig_00_19_Callback(Fig_00_19_Callback cb);
@@ -147,6 +150,7 @@ private:
     CallbackDispatcher<Fig_00_10_Callback> m_fig00_10dispatcher;
     CallbackDispatcher<Fig_00_13_Callback> m_fig00_13dispatcher;
     CallbackDispatcher<Fig_00_14_Callback> m_fig00_14dispatcher;
+    CallbackDispatcher<Fig_00_15_Callback> m_fig00_15dispatcher;
     CallbackDispatcher<Fig_00_17_Callback> m_fig00_17dispatcher;
     CallbackDispatcher<Fig_00_18_Callback> m_fig00_18dispatcher;
     CallbackDispatcher<Fig_00_19_Callback> m_fig00_19dispatcher;

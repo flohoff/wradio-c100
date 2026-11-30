@@ -24,6 +24,7 @@
 #include <vector>
 #include <string>
 #include <map>
+#include <set>
 #include <memory>
 
 #include "fic/ficparser.h"
@@ -85,6 +86,7 @@ private:
     void fig00_08_input(const Fig_00_Ext_08& fig08);
     void fig00_09_input(const Fig_00_Ext_09& fig09);
     void fig00_10_input(const Fig_00_Ext_10& fig10);
+    void fig00_15_input(const Fig_00_Ext_15& fig15);
     void fig00_13_input(const Fig_00_Ext_13& fig13);
     void fig00_14_input(const Fig_00_Ext_14& fig14);
     void fig00_17_input(const Fig_00_Ext_17& fig17);
@@ -115,6 +117,7 @@ private:
     std::shared_ptr<std::function<void (const Fig_00_Ext_08&)>> m_08Ptr;
     std::shared_ptr<std::function<void (const Fig_00_Ext_09&)>> m_09Ptr;
     std::shared_ptr<std::function<void (const Fig_00_Ext_10&)>> m_010Ptr;
+    std::shared_ptr<std::function<void (const Fig_00_Ext_15&)>> m_015Ptr;
     std::shared_ptr<std::function<void (const Fig_00_Ext_13&)>> m_013Ptr;
     std::shared_ptr<std::function<void (const Fig_00_Ext_14&)>> m_014Ptr;
     std::shared_ptr<std::function<void (const Fig_00_Ext_17&)>> m_017Ptr;
@@ -145,6 +148,10 @@ private:
     uint8_t m_cifCntHighNext{0x00};
     uint8_t m_cifCntLowNext{0x00};
     bool m_announcementsSupported{false};
+
+    // Alerts logged since the last heartbeat
+    std::set<std::string> m_ewsAlerts;
+    bool m_ewsSupported{false};
 
     uint8_t m_ensembleEcc{0xFF};
 

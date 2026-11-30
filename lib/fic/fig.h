@@ -59,6 +59,8 @@ public:
         USERAPPLICATION_INFORMATION = 13,
         //FIG 00 Extension 14 - FEC sub-channel organization
         FEC_SUBCHANNEL_ORGANIZATION,
+        //FIG 00 Extension 15 - Emergency Warning System
+        EMERGENCY_WARNING,
         //FIG 00 Extension 17 - Programme Type
         PROGRAMME_TYPE = 17,
         //FIG 00 Extension 18 - Announcement support

@@ -1,4 +1,4 @@
-foreach(name dataframeaggregator packetdedupe datafec logging)
+foreach(name dataframeaggregator packetdedupe datafec logging fig0015)
 	add_executable(${name}_test ${name}_test.cpp)
 	target_include_directories(${name}_test PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 	target_link_libraries(${name}_test wradio)

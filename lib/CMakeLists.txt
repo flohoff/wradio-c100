@@ -17,6 +17,7 @@ add_library(wradio STATIC
 	fic/fig_00_ext_10.cpp
 	fic/fig_00_ext_13.cpp
 	fic/fig_00_ext_14.cpp
+	fic/fig_00_ext_15.cpp
 	fic/fig_00_ext_17.cpp
 	fic/fig_00_ext_18.cpp
 	fic/fig_00_ext_19.cpp

@@ -258,6 +258,11 @@ void FicParser::parseFig_00(const std::vector<uint8_t>& ficData) {
             }
             break;
         }
+        case Fig::FIG_00_TYPE::EMERGENCY_WARNING: {
+            Fig_00_Ext_15 ext5Ten(ficData);
+            m_fig00_15dispatcher.invoke(ext5Ten);
+            break;
+        }
         case Fig::FIG_00_TYPE::PROGRAMME_TYPE: {
             Fig_00_Ext_17 ext7Ten(ficData);
 
@@ -480,6 +485,10 @@ std::shared_ptr<FicParser::Fig_00_14_Callback> FicParser::registerFig_00_14_Call
         cb(fig);
     }
     return m_fig00_14dispatcher.add(cb);
+}
+
+std::shared_ptr<FicParser::Fig_00_15_Callback> FicParser::registerFig_00_15_Callback(Fig_00_15_Callback cb) {
+    return m_fig00_15dispatcher.add(cb);
 }
 
 std::shared_ptr<FicParser::Fig_00_17_Callback> FicParser::registerFig_00_17_Callback(Fig_00_17_Callback cb) {
