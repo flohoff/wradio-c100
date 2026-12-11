@@ -22,7 +22,17 @@ else()
 endif()
 
 find_package(PkgConfig)
-pkg_check_modules(LIBUSB libusb-1.0)
+pkg_check_modules(PC_LIBUSB QUIET libusb-1.0)
+
+find_path(LIBUSB_INCLUDE_DIR libusb-1.0/libusb.h
+	HINTS ${PC_LIBUSB_INCLUDEDIR} ${PC_LIBUSB_INCLUDE_DIRS})
+find_library(LIBUSB_LIBRARY usb-1.0
+	HINTS ${PC_LIBUSB_LIBDIR} ${PC_LIBUSB_LIBRARY_DIRS})
+if(NOT LIBUSB_INCLUDE_DIR OR NOT LIBUSB_LIBRARY)
+	message(FATAL_ERROR "libusb-1.0 not found (need libusb-1.0/libusb.h and libusb-1.0)")
+endif()
+set(LIBUSB_INCLUDE_DIRS ${LIBUSB_INCLUDE_DIR})
+set(LIBUSB_LIBRARIES ${LIBUSB_LIBRARY})
 
 add_subdirectory(lib)
 add_subdirectory(apps/sapos)
