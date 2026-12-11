@@ -68,6 +68,19 @@ Run the unit tests with
     make test
 
 
+USB permissions (udev)
+----------------------
+
+Without a rule the device is root only ("Access denied"). Install
+
+    echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="16c0", ATTR{idProduct}=="05dc", MODE="0660", GROUP="plugdev", TAG+="uaccess"' \
+      | sudo tee /etc/udev/rules.d/99-wradio-c100.rules
+    sudo udevadm control --reload
+    sudo udevadm trigger --subsystem-match=usb --attr-match=idVendor=16c0
+
+The user must be in group `plugdev`. Replug the dongle if needed.
+
+
 Logging
 -------
 

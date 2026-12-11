@@ -117,8 +117,10 @@ class USB::Device {
 	int bulk_read(int endpoint, std::vector<uint8_t> &buffer, unsigned int timeout) {
 		int transferred;
 		int r=libusb_bulk_transfer(handle, endpoint, buffer.data(), buffer.size(), &transferred, timeout*10);
-		if (r)
+		if (r) {
+			WLOG_TRACE("usb", "bulk_read failed: " << libusb_error_name(r));
 			return r;
+		}
 		buffer.resize(transferred);
 		WLOG_TRACE("usb", "USB::bulk_read" << std::endl << Hexdump(buffer.data(), buffer.size()));
 		return transferred;
