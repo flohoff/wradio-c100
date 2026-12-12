@@ -93,6 +93,8 @@ The library is silent unless the application passes a `wradio::Logger`
     -v              debug messages
     -t <component>  everything of a component, repeatable
 
+FIB CRC errors are summed up every 10s, single ones show with `-t fic`.
+
 TODO
 ====
 

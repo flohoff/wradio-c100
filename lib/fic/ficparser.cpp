@@ -55,10 +55,12 @@ void FicParser::call(const std::vector<uint8_t> &data) {
                 << Hexdump(fib.data(), fib.size())
                 << std::endl;
 #endif
+        ++m_fibCount;
         if(FIB_CRC_CHECK(fib.data())) {
             m_fibDataQueue.push(fib);
         } else {
-            WLOG_WARNING("fic", "FIB crc corrupted: " << std::hex << +data[0] << " : " << +data[1] << std::dec);
+            ++m_fibCrcErrors;
+            WLOG_TRACE("fic", "FIB crc corrupted: " << std::hex << +fib[0] << " : " << +fib[1] << std::dec);
         }
 
         ficIter += 32;
@@ -66,6 +68,23 @@ void FicParser::call(const std::vector<uint8_t> &data) {
         std::vector<std::string> bla;
         bla.push_back("");
     }
+
+    reportFibStats();
+}
+
+void FicParser::reportFibStats() {
+    const auto now = std::chrono::steady_clock::now();
+    const auto elapsed = std::chrono::duration_cast<std::chrono::seconds>(now - m_fibStatsStart);
+    if(elapsed.count() < FIB_STATS_INTERVAL_SECONDS) {
+        return;
+    }
+
+    const auto level = m_fibCrcErrors ? wradio::LogLevel::Warning : wradio::LogLevel::Info;
+    WLOG(level, "fic", "FIB crc errors: " << m_fibCrcErrors << " of " << m_fibCount << " in " << elapsed.count() << "s");
+
+    m_fibStatsStart = now;
+    m_fibCount = 0;
+    m_fibCrcErrors = 0;
 }
 
 void FicParser::processFib() {

@@ -22,6 +22,7 @@
 #define FICPARSER_H
 
 #include <atomic>
+#include <chrono>
 #include <list>
 #include <functional>
 
@@ -177,6 +178,7 @@ private:
 
 private:
     void processFib();
+    void reportFibStats();
     void parseFig_00(const std::vector<uint8_t>& ficData);
     void parseFig_01(const std::vector<uint8_t>& ficData);
 
@@ -259,6 +261,11 @@ private:
     std::vector<Fig_01_Ext_04> m_parsedFig0104;
     std::vector<Fig_01_Ext_05> m_parsedFig0105;
     std::vector<Fig_01_Ext_06> m_parsedFig0106;
+
+    enum { FIB_STATS_INTERVAL_SECONDS = 10 };
+    uint32_t m_fibCount{0};
+    uint32_t m_fibCrcErrors{0};
+    std::chrono::steady_clock::time_point m_fibStatsStart{std::chrono::steady_clock::now()};
 
     bool m_1wasDone{false};
     bool m_2wasDone{false};
