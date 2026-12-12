@@ -6,6 +6,8 @@ StartLimitIntervalSec=0
 [Service]
 User=sapos-dab
 Group=sapos-dab
+# USB dongle, see the udev rule
+SupplementaryGroups=plugdev
 EnvironmentFile=-/etc/default/wradio-sapos
 ExecStart=/usr/bin/wradio-sapos $WRADIO_SAPOS_OPTS
 # the socket, shared with zz-ssr
