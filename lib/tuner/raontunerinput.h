@@ -321,6 +321,7 @@ private:
     /* ** */
     void readMscData();
     void readFicData();
+    void resetFicMemory();
     void clearMscBuffer();
     /* ** */
 

@@ -171,6 +171,10 @@ void DabEnsemble::dataInput(const std::vector<uint8_t>& data, uint8_t subChId) {
 	}
 }
 
+bool DabEnsemble::takeFicStuck() {
+    return m_ficPtr->takeStuck();
+}
+
 //added to flush component decoders
 void DabEnsemble::flushBufferedComponentData(uint8_t subChId) {
     if(!m_reseting) {

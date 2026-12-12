@@ -65,6 +65,7 @@ protected:
     virtual void dataInput(const std::vector<uint8_t>& data, uint8_t subChId);
     virtual void flushBufferedComponentData(uint8_t subChId);
     virtual void flushAllBufferedComponentData();
+    bool takeFicStuck();
 
     std::unique_ptr<FicParser> m_ficPtr{nullptr};
     uint32_t m_ensembleFrequency;

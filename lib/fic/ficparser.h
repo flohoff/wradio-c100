@@ -98,7 +98,7 @@ public:
     using Fig_01_Done_Callback = std::function<void(Fig::FIG_01_TYPE)>;
 
 public:
-    explicit FicParser();
+    explicit FicParser(std::chrono::milliseconds stuckTimeout = std::chrono::seconds(FIB_STUCK_SECONDS));
     virtual ~FicParser();
 
     virtual void call(const std::vector<uint8_t>& data) override;
@@ -135,6 +135,9 @@ public:
     std::shared_ptr<Fig_01_06_Callback> registerFig_01_06_Callback(Fig_01_06_Callback cb);
 
     void reset();
+
+    // True once per stuck timeout without any valid FIB
+    bool takeStuck();
 
 private:
 
@@ -179,6 +182,8 @@ private:
 private:
     void processFib();
     void reportFibStats();
+    void checkStuck(const std::vector<uint8_t>& data, bool anyValid);
+    static void logValidFibOffset(const std::vector<uint8_t>& data);
     void parseFig_00(const std::vector<uint8_t>& ficData);
     void parseFig_01(const std::vector<uint8_t>& ficData);
 
@@ -262,7 +267,12 @@ private:
     std::vector<Fig_01_Ext_05> m_parsedFig0105;
     std::vector<Fig_01_Ext_06> m_parsedFig0106;
 
-    enum { FIB_STATS_INTERVAL_SECONDS = 10 };
+    enum { FIB_SIZE = 32, FIB_STATS_INTERVAL_SECONDS = 10, FIB_STUCK_SECONDS = 5 };
+    const std::chrono::milliseconds m_stuckTimeout;
+    std::chrono::steady_clock::time_point m_allBadStart{};
+    bool m_allBad{false};
+    bool m_stuck{false};
+    uint32_t m_stuckCount{0};
     uint32_t m_fibCount{0};
     uint32_t m_fibCrcErrors{0};
     std::chrono::steady_clock::time_point m_fibStatsStart{std::chrono::steady_clock::now()};

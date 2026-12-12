@@ -25,7 +25,7 @@
 constexpr uint16_t FicParser::CRC_CCITT_TABLE[];
 
 //calling inherited constructor with FIC_ID
-FicParser::FicParser() {
+FicParser::FicParser(std::chrono::milliseconds stuckTimeout) : m_stuckTimeout(stuckTimeout) {
     m_fibProcessThreadRunning = false;
 
     m_fibProcessorThread = std::thread(&FicParser::processFib, this);
@@ -48,8 +48,9 @@ void FicParser::call(const std::vector<uint8_t> &data) {
                 << Hexdump(data.data(), data.size())
                 << std::endl;
 #endif
-    while (ficIter < data.end()) {
-        std::vector<uint8_t> fib(ficIter, ficIter+32);
+    bool anyValid = false;
+    while (data.end() - ficIter >= FIB_SIZE) {
+        std::vector<uint8_t> fib(ficIter, ficIter+FIB_SIZE);
 #if 0
             std::cout << "FicParser:call: ficIter " << std::endl
                 << Hexdump(fib.data(), fib.size())
@@ -58,18 +59,72 @@ void FicParser::call(const std::vector<uint8_t> &data) {
         ++m_fibCount;
         if(FIB_CRC_CHECK(fib.data())) {
             m_fibDataQueue.push(fib);
+            anyValid = true;
         } else {
             ++m_fibCrcErrors;
             WLOG_TRACE("fic", "FIB crc corrupted: " << std::hex << +fib[0] << " : " << +fib[1] << std::dec);
         }
 
-        ficIter += 32;
+        ficIter += FIB_SIZE;
 
         std::vector<std::string> bla;
         bla.push_back("");
     }
 
+    if(data.size() >= FIB_SIZE) {
+        checkStuck(data, anyValid);
+    }
     reportFibStats();
+}
+
+bool FicParser::takeStuck() {
+    const bool stuck = m_stuck;
+    m_stuck = false;
+    return stuck;
+}
+
+void FicParser::checkStuck(const std::vector<uint8_t>& data, bool anyValid) {
+    if(anyValid) {
+        if(m_stuckCount) {
+            WLOG_WARNING("fic", "Valid FIBs again after " << m_stuckCount << " stuck timeouts");
+        }
+        m_allBad = false;
+        m_stuck = false;
+        m_stuckCount = 0;
+        return;
+    }
+
+    const auto now = std::chrono::steady_clock::now();
+    if(!m_allBad) {
+        m_allBad = true;
+        m_allBadStart = now;
+    } else if(now - m_allBadStart >= m_stuckTimeout) {
+        logValidFibOffset(data);
+        m_allBadStart = now;
+        m_stuck = true;
+        ++m_stuckCount;
+    }
+}
+
+// Tells a shifted FIC read from corrupted data
+void FicParser::logValidFibOffset(const std::vector<uint8_t>& data) {
+    uint32_t valid[FIB_SIZE] = {};
+    size_t best = 0;
+    for(size_t pos = 0; pos + FIB_SIZE <= data.size(); ++pos) {
+        if(FIB_CRC_CHECK(data.data() + pos)) {
+            const size_t offset = pos % FIB_SIZE;
+            if(++valid[offset] > valid[best]) {
+                best = offset;
+            }
+        }
+    }
+
+    if(valid[best]) {
+        WLOG_WARNING("fic", "Only bad FIBs, but " << valid[best] << " valid at offset " << best << " of " << data.size() << " bytes");
+    } else {
+        WLOG_WARNING("fic", "Only bad FIBs, no valid one at any offset of " << data.size() << " bytes");
+    }
+    WLOG_DEBUG("fic", Hexdump(data.data(), data.size()));
 }
 
 void FicParser::reportFibStats() {

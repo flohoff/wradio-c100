@@ -68,6 +68,14 @@ Run the unit tests with
     make test
 
 
+Debian package
+--------------
+
+    gbp buildpackage -us -uc
+
+Results are in `../build-area`. Package `wradio-sapos` includes the udev rule.
+
+
 USB permissions (udev)
 ----------------------
 
@@ -94,6 +102,7 @@ The library is silent unless the application passes a `wradio::Logger`
     -t <component>  everything of a component, repeatable
 
 FIB CRC errors are summed up every 10s, single ones show with `-t fic`.
+After 5s of only bad FIBs the FIC memory is reset.
 
 TODO
 ====

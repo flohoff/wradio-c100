@@ -1204,6 +1204,18 @@ void RaonTunerInput::readFicData() {
 	} else {
 		WLOG_WARNING("tuner", "FIC interrupt and bytesTransferred " << bytesTransfered);
 	}
+
+	if (takeFicStuck()) {
+		WLOG_WARNING("tuner", "FIC stuck - resetting FIC memory");
+		resetFicMemory();
+	}
+}
+
+void RaonTunerInput::resetFicMemory() {
+	switchPage(REGISTER_PAGE_DD);
+	setRegister(0x46, 0x1E);
+	setRegister(INT_E_UCLRL, 0x01);
+	setRegister(0x46, 0x16);
 }
 
 void RaonTunerInput::clearMscBuffer() {
@@ -1340,10 +1352,7 @@ void RaonTunerInput::getAntennaLevel() {
     }
 
     if ((fec_sync == 0) || (ret_val == 2000)) {
-        setRegister(0x03, 0x09);
-        setRegister(0x46, 0x1E);
-        setRegister(0x35, 0x01);
-        setRegister(0x46, 0x16);
+        resetFicMemory();
     }
 
     //AntennaLvl
