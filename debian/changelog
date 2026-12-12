@@ -3,7 +3,7 @@ wradio-c100 (2) trixie; urgency=medium
   * Install the udev rule as 60-wradio.rules
   * Add a system service and default to a unix socket
 
- -- Florian Lohoff <f@zz.de>  Sat, 12 Dec 2026 17:31:32 +0100
+ -- Florian Lohoff <f@zz.de>  Sat, 12 Dec 2026 18:36:49 +0100
 
 wradio-c100 (1) trixie; urgency=medium
 
