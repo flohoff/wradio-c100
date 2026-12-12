@@ -2,7 +2,10 @@
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
 
 %:
-	dh $@
+	dh $@ --with installsysusers
+
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
 
 override_dh_installudev:
 	dh_installudev --name=wradio

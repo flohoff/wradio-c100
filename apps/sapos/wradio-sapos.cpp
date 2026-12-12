@@ -8,6 +8,7 @@
 #include <string>
 #include <sys/un.h>
 #include <thread>
+#include <unistd.h>
 #include <utility>
 #include <vector>
 
@@ -25,13 +26,24 @@ static const std::set<std::string> logComponents{
     "msc.fec", "msc.packet", "ntrip", "rtcm",   "service",
     "socket",  "tuner",      "usb",   "userapp"};
 
+// In the service's RuntimeDirectory=, else in the user's run dir.
+static std::string defaultSocketPath() {
+  const char *dirs = std::getenv("RUNTIME_DIRECTORY");
+  if (dirs && *dirs) {
+    std::string list = dirs; // colon separated
+    return list.substr(0, list.find(':')) + "/sapos-dab";
+  }
+  return "/run/user/" + std::to_string(getuid()) + "/sapos-dab";
+}
+
 static void usage(std::ostream &os, const char *name) {
   os << "Usage: " << name << " [options]\n"
-     << "  -n, --ntrip             Send to an NTRIP caster (default off)\n"
+     << "  -n, --ntrip             Send to an NTRIP caster instead\n"
      << "  -s, --server <address>  NTRIP server address (default 127.0.0.1)\n"
      << "  -p, --port <port>       NTRIP server port (default 2101)\n"
      << "  -m, --mount <mount>     NTRIP mountpoint (default ZZ-DAB-SSRZ)\n"
-     << "  -u, --unix <path>       Send to unix socket instead of NTRIP\n"
+     << "  -u, --unix <path>       Unix socket to send to, the default output\n"
+     << "                          [" << defaultSocketPath() << "]\n"
      << "  -q, --quiet             Log warnings and errors only\n"
      << "  -v, --verbose           Log debug messages\n"
      << "  -t, --trace <component> Log everything of a component, repeatable\n"
@@ -127,6 +139,9 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
+  if (!ntrip && unixPath.empty())
+    unixPath = defaultSocketPath();
+
   wradio::setLogger(std::make_shared<StderrLogger>(logLevel, traceComponents));
 
   USB usb;
@@ -160,10 +175,8 @@ int main(int argc, char *argv[]) {
   std::unique_ptr<RtcmSink> sink;
   if (ntrip)
     sink.reset(new ntripServer(server, port, "flo", "flo", mount));
-  else if (!unixPath.empty())
-    sink.reset(new UnixSocketSink(unixPath));
   else
-    WLOG_WARNING("app", "No output enabled, see --ntrip and --unix");
+    sink.reset(new UnixSocketSink(unixPath));
 
   auto consumer = std::make_shared<RtcmConsumer>(std::move(sink));
 

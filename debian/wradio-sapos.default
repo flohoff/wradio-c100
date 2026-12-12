@@ -1,0 +1,2 @@
+# Options of the service, see wradio-sapos -h
+WRADIO_SAPOS_OPTS=""

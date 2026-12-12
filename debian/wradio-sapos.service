@@ -1,0 +1,19 @@
+[Unit]
+Description=SAPOS DAB receiver on a wRadio C100
+# never give up restarting
+StartLimitIntervalSec=0
+
+[Service]
+User=sapos-dab
+Group=sapos-dab
+EnvironmentFile=-/etc/default/wradio-sapos
+ExecStart=/usr/bin/wradio-sapos $WRADIO_SAPOS_OPTS
+# the socket, shared with zz-ssr
+RuntimeDirectory=sapos-dab
+RuntimeDirectoryPreserve=yes
+UMask=0007
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

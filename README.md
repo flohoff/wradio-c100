@@ -25,14 +25,16 @@ tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
 It will apply FEC (Forward Error Correction) on packets received, and pass
-on the RTCM frames to an NTRIP Caster or a unix socket, if enabled.
+on the RTCM frames to a unix socket or an NTRIP Caster.
 
-Outputs are off by default and set by command line, the rest is hardcoded.
+The output is set by command line, the rest is hardcoded.
 
     ./wradio-sapos --ntrip [-s address] [-p port] [-m mount]
-    ./wradio-sapos -u /path/to/socket
+    ./wradio-sapos [-u /path/to/socket]
 
-`-u` sends raw RTCM frames to a listening unix stream socket instead of NTRIP.
+Without `--ntrip` raw RTCM frames go to a listening unix stream socket, default
+`/run/user/$UID/sapos-dab`, in a systemd service with `RuntimeDirectory=`
+`$RUNTIME_DIRECTORY/sapos-dab`.
 
 Fixed settings and NTRIP defaults:
 
@@ -74,6 +76,21 @@ Debian package
     gbp buildpackage -us -uc
 
 Results are in `../build-area`. Package `wradio-sapos` includes the udev rule.
+
+
+Service
+-------
+
+The package has a system service, user `sapos-dab` (group `plugdev`), not
+enabled:
+
+    sudo editor /etc/default/wradio-sapos    # options
+    sudo systemctl enable --now wradio-sapos
+    journalctl -u wradio-sapos -f
+
+* Socket: `/run/sapos-dab/sapos-dab`, the default of the `zz-ssr` service.
+* Restarted 5s after any exit, without limit.
+* Replug the dongle after installing, so the udev rule applies.
 
 
 USB permissions (udev)
