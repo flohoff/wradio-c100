@@ -1,0 +1,19 @@
+Source: wradio-c100
+Section: science
+Priority: optional
+Maintainer: Florian Lohoff <f@zz.de>
+Build-Depends: debhelper-compat (= 13),
+               cmake,
+               libusb-1.0-0-dev,
+               pkgconf
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://gl.zz.de/zz/wradio-c100
+
+Package: wradio-sapos
+Architecture: any
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Description: SSRZ correction data receiver for wRadio C100 DAB sticks
+ wradio-sapos receives the SAPOS PPP-RTK-AdV correction data broadcast via
+ DAB with a wRadio C100 based USB receiver. It passes the RTCM frames to an
+ NTRIP caster or a unix socket.
