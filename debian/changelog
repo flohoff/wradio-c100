@@ -1,3 +1,13 @@
+wradio-c100 (4) trixie; urgency=medium
+
+  * Document the YHX SC2 V1.0 dual receiver
+  * Add receiver discovery and YHX SC2 support
+  * Add --device option and document further SC2 findings
+  * Fix libusb-dev detection in CMakeLists.txt
+  * Add documentation about YHX-SC2 and D2
+
+ -- Florian Lohoff <f@zz.de>  Sat, 19 Dec 2026 16:09:21 +0100
+
 wradio-c100 (3) trixie; urgency=medium
 
   * Update changelog for 2 release
