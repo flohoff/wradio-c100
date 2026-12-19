@@ -5,7 +5,7 @@ being sold cheap on Amazon, Ebay etc as "Android Only".
 It implements most of the DAB(+) Stack as a library for DAB(+) applications.
 
 * `lib/` - the library `libwradio`
-    * `usb/`, `tuner/` - USB access and receiver chip
+    * `usb/`, `tuner/` - USB access, receiver discovery and drivers
     * `fic/`, `ensemble/`, `service/` - FIC decoding and service information
     * `msc/` - service components, `packet/` data and `audio/`
     * `userapp/` - PAD, MOT, slideshow, dynamic label
@@ -18,9 +18,19 @@ It implements most of the DAB(+) Stack as a library for DAB(+) applications.
 
 For an own application add it below `apps/`, link against `wradio` and pass a
 `DabPacketDataService` to the tuner, see `apps/sapos/wradio-sapos.cpp`.
-Include library headers relative to `lib/`, e.g. `tuner/raontunerinput.h`.
+Include library headers relative to `lib/`, e.g. `tuner/receivers.h`.
 
-If you run `wradio-sapos` it will initialize the wRadio USB DAB Receiver,
+`wradio::findReceivers()` returns the connected receivers (single wRadio C100 or
+YHX SC2) with their number of radios, `openRadio()` returns the tuner:
+
+    auto receivers = wradio::findReceivers();
+    auto tuner = receivers.at(0).openRadio();
+    tuner->startService(service);
+
+Destroy the tuner before exit to stop the receiver.
+Frequencies are passed in Hz, despite parameter names.
+
+If you run `wradio-sapos` it will initialize a supported receiver,
 tune to the "Bundesmux" on Channel 5C and starts to decode the Data Packet
 only Subchannel 32.
 
@@ -30,7 +40,12 @@ on the RTCM frames to a unix socket or an NTRIP Caster.
 The output is set by command line, the rest is hardcoded.
 
     ./wradio-sapos --ntrip [-s address] [-p port] [-m mount]
+    ./wradio-sapos -d 1 --ntrip [-s address] [-p port] [-m mount]
     ./wradio-sapos [-u /path/to/socket]
+    ./wradio-sapos -d 1 -u /path/to/socket
+
+`-d` selects the receiver by number (default 0) or USB `bus/address`, as
+logged on start.
 
 Without `--ntrip` raw RTCM frames go to a listening unix stream socket, default
 `/run/user/$UID/sapos-dab`, in a systemd service with `RuntimeDirectory=`
@@ -56,6 +71,65 @@ initialisation sequences which let me to find the OMRI-USB codebase.
 
 I simply removed all JAVA JNI callback stuff and glued my own simple USB::Device
 class into the Receiver Code.
+
+YHX SC2 V1.0
+------------
+
+Dual WRadio C100 receiver (PCB marking). Supported with **one radio** only.
+
+* USB ID `16c0:05dc`, same as the single receiver
+* A controller handles the chips, the single receiver speaks this protocol too
+* Requests to endpoint `0x02`, replies from `0x82`, starting with opcode + `0x80`
+* Values are little endian, meanings are reverse engineered
+
+| Request | Meaning |
+|---|---|
+| `00 00 00 00` | ID, replies `DAB` |
+| `02 00 00 00` | variant, `C2D` (single: `C2W`) |
+| `01 00 00 00` | version? |
+| `10 00 00 01`, `59 00 00 00` | init/reset |
+| `48 00 <kHz:4>` | tune |
+| `49 00 <kHz:4> <kbit/s:2> <subch> 01` | select subchannel |
+| `43 00 00 01` | start streaming |
+| `43 00 00 00` | stop streaming |
+| `46 00 00 <seq>` | status |
+| `44 00 80 01` | read 384 bytes FIC |
+| `40 00 <len:2>` | read subchannel data |
+| `50 00 <kHz:4> <kbit/s:2> <subch> 00` | second subchannel, same frequency |
+| `45 00 <len:2>` | read second subchannel |
+| `21 00 00 02 <reg> <val>` | register write, acknowledged with `a1` |
+| `22 00 01 00 <reg>` | register read, always 0 on the SC2 |
+| `20 00 00 <0/1>` | SPI chip select, replies `a0`, tune, status and reads ignore it |
+
+Status reply bytes: 2-3 subchannel bytes waiting, 4-5 FIC bytes waiting,
+6-7 second subchannel bytes waiting, 8-9 error rate? (2000 without lock).
+
+* Second receiver: unknown how to use, data only comes from one antenna,
+  status bytes 12-13 react to the other (no diversity)
+
+### Resets
+
+* While streaming, a USB reset follows about 1.4s after the last request
+* Looks like a watchdog on requests, not a data overrun
+* Send stop `43 00 00 00` before exit, also on signals and errors
+* `59` and retuning `48` do not stop streaming
+* Sometimes no FIC arrives after a tune, seen after an earlier run, a USB
+  reset cleared it
+* No reset seen after init, tune only or stop
+* A tune right after an unstopped run stalled the endpoint, wait for the reset
+* After stop, status may still report subchannel data, discard it
+
+### Read timing
+
+| Observed | Result |
+|---|---|
+| Status polls only for 12s, no reads | no reset |
+| 1s pause while streaming | no reset, FIC lost |
+
+* Never leave 1.4s without a request
+* FIC arrives as 384 bytes every 96ms, read it when status reports it
+* Vendor app polls status every few ms
+* Buffer sizes and the longest safe read delay are not measured
 
 You will need
 

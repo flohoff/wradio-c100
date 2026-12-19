@@ -18,12 +18,19 @@ class USB {
 
 	class Device;
 
+	struct Info {
+		std::shared_ptr<libusb_device> device;
+		unsigned bus;
+		unsigned address;
+		int endpoints;
+	};
+
 	USB() {
 		libusb_init(NULL);
 		//libusb_set_debug(NULL, 255);
 	}
 
-	std::shared_ptr<USB::Device> device_by_vendprod(uint16_t vendor, uint16_t product) {
+	std::vector<Info> list(uint16_t vendor, uint16_t product) {
 		libusb_device **list;
 		ssize_t num=libusb_get_device_list(NULL, &list);
 		if (num < 0)
@@ -34,20 +41,34 @@ class USB {
 		auto free_list=[](libusb_device **l) { libusb_free_device_list(l, 1); };
 		std::unique_ptr<libusb_device *, decltype(free_list)> devices(list, free_list);
 
+		std::vector<Info> found;
 		for (ssize_t i=0;i<num;i++) {
 			struct libusb_device_descriptor desc;
+			struct libusb_config_descriptor *config;
 
 			libusb_device *dev = list[i];
 			libusb_get_device_descriptor(dev, &desc);
 
-			if (desc.idVendor == vendor
-					&& desc.idProduct == product) {
+			if (desc.idVendor != vendor || desc.idProduct != product)
+				continue;
 
-				return std::make_shared<USB::Device>(dev);
-			}
+			/* Fails if it just vanished */
+			if (libusb_get_config_descriptor(dev, 0, &config))
+				continue;
+
+			int endpoints=0;
+			if (config->bNumInterfaces && config->interface[0].num_altsetting)
+				endpoints=config->interface[0].altsetting[0].bNumEndpoints;
+			libusb_free_config_descriptor(config);
+
+			found.push_back(Info{
+					std::shared_ptr<libusb_device>(libusb_ref_device(dev), libusb_unref_device),
+					libusb_get_bus_number(dev),
+					libusb_get_device_address(dev),
+					endpoints});
 		}
 
-		return nullptr;
+		return found;
 	};
 };
 
